@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AxiosError } from 'axios'
 import { useRoute, useRouter } from 'vue-router'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -27,8 +28,10 @@ const onSubmit = handleSubmit(async (formValues) => {
     feedback.success(t('auth.loginSuccess'))
     const redirect = (route.query.redirect as string | undefined) ?? '/'
     await router.push(redirect)
-  } catch {
-    // Login error is already surfaced by the HTTP layer.
+  } catch (error) {
+    const data = error instanceof AxiosError ? error.response?.data : undefined
+    const message = (data as { message?: string } | undefined)?.message ?? t('auth.loginFailed')
+    feedback.error(message)
   }
 })
 

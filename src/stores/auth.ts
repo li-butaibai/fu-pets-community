@@ -18,9 +18,14 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function logout(): void {
+    const current = refreshToken.value
     clearTokens()
     token.value = ''
     refreshToken.value = ''
+    // Best-effort revoke on the backend; never blocks or surfaces errors to the caller.
+    if (current) {
+      void authApi.logout(current).catch(() => {})
+    }
   }
 
   return { token, refreshToken, isLoggedIn, login, logout }

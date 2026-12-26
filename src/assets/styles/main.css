@@ -6,6 +6,18 @@
   --app-surface: #fff;
 }
 
+/* Element Plus primary color — Baidu blue (#4E6EF2) with its derived light/dark shades.
+   `html:root` beats Element Plus's `:root` declaration regardless of load order. */
+html:root {
+  --el-color-primary: #4e6ef2;
+  --el-color-primary-light-3: #8399f6;
+  --el-color-primary-light-5: #a6b6f8;
+  --el-color-primary-light-7: #cad3fb;
+  --el-color-primary-light-8: #dce2fc;
+  --el-color-primary-light-9: #edf0fe;
+  --el-color-primary-dark-2: #3e58c2;
+}
+
 .dark {
   --app-bg: #141414;
   --app-surface: #1f1f1f;

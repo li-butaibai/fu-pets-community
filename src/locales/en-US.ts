@@ -30,6 +30,7 @@ export default {
     loginHint: 'Demo account admin / 123456',
     demoLogin: 'One-click demo login',
     loginSuccess: 'Signed in',
+    loginFailed: 'Login failed',
     logoutSuccess: 'Signed out',
   },
   menu: {

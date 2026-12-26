@@ -3,11 +3,11 @@ import type { ItemPayload, ItemVO } from '@/api/types/item'
 import type { LoginResult, UserProfile } from '@/api/types/auth'
 
 const DEMO_PROFILE: UserProfile = {
-  id: '1',
+  id: 1,
   username: 'admin',
   nickname: '管理员',
   roles: ['admin'],
-  permissions: ['item:read', 'item:create', 'item:update', 'item:delete'],
+  permissions: ['user:manage', 'role:manage', 'permission:manage', 'item:read', 'pet:read'],
 }
 
 const LOGIN_RESULT: LoginResult = {
@@ -48,11 +48,18 @@ export const handlers = [
     if (body.username === 'admin' && body.password === '123456') {
       return HttpResponse.json({ code: 0, message: 'ok', data: LOGIN_RESULT })
     }
-    return HttpResponse.json({ code: 400, message: '用户名或密码错误', data: null })
+    return HttpResponse.json(
+      { code: 40002, message: '用户名或密码错误', data: null },
+      { status: 400 },
+    )
   }),
 
   http.post('/api/auth/refresh', () => {
     return HttpResponse.json({ code: 0, message: 'ok', data: LOGIN_RESULT })
+  }),
+
+  http.post('/api/auth/logout', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
 
   http.get('/api/auth/profile', () => {

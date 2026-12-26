@@ -13,7 +13,12 @@ export const authApi = {
   getProfile() {
     return request<UserProfile>({ url: '/auth/profile', method: 'get' })
   },
-  logout() {
-    return request<void>({ url: '/auth/logout', method: 'post', silentError: true })
+  logout(refreshToken: string) {
+    return request<void>({
+      url: '/auth/logout',
+      method: 'post',
+      data: { refreshToken },
+      silentError: true,
+    })
   },
 }

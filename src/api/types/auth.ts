@@ -9,7 +9,7 @@ export interface LoginResult {
 }
 
 export interface UserProfile {
-  id: string
+  id: number
   username: string
   nickname: string
   avatar?: string

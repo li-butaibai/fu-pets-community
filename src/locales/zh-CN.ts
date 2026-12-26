@@ -30,6 +30,7 @@ export default {
     loginHint: '演示账号 admin / 123456',
     demoLogin: '一键演示登录',
     loginSuccess: '登录成功',
+    loginFailed: '登录失败',
     logoutSuccess: '已退出登录',
   },
   menu: {
