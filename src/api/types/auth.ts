@@ -7,6 +7,9 @@ export interface RegisterPayload {
   username: string
   password: string
   nickname: string
+  avatar: string
+  phone: string
+  email?: string
   provinceCode: string
   cityCode: string
   districtCode: string

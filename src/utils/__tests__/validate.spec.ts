@@ -5,6 +5,9 @@ const base = {
   username: 'zhangsan',
   password: 'abc12345',
   nickname: '张三',
+  avatar: 'http://a/avatar.png',
+  phone: '13800000000',
+  email: 'zhangsan@example.com',
   provinceCode: '440000',
   cityCode: '440300',
   districtCode: '440305',
@@ -35,6 +38,20 @@ describe('registerSchema', () => {
     expect(registerSchema.safeParse({ ...base, districtCode: '' }).success).toBe(false)
     expect(registerSchema.safeParse({ ...base, cityCode: '' }).success).toBe(false)
     expect(registerSchema.safeParse({ ...base, provinceCode: '' }).success).toBe(false)
+  })
+
+  it('rejects a missing avatar', () => {
+    expect(registerSchema.safeParse({ ...base, avatar: '' }).success).toBe(false)
+  })
+
+  it('rejects an invalid phone number', () => {
+    expect(registerSchema.safeParse({ ...base, phone: '123' }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...base, phone: '1380000000' }).success).toBe(false)
+  })
+
+  it('accepts an empty optional email but rejects a malformed one', () => {
+    expect(registerSchema.safeParse({ ...base, email: '' }).success).toBe(true)
+    expect(registerSchema.safeParse({ ...base, email: 'not-an-email' }).success).toBe(false)
   })
 })
 

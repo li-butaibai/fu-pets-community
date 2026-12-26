@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+export const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
+export const PHONE_REGEX = /^\d{11}$/
+
 export const loginSchema = z.object({
   username: z.string().min(1, '请输入用户名'),
   password: z.string().min(6, '密码至少 6 位'),
@@ -20,6 +23,9 @@ export const registerSchema = z.object({
     .regex(/[A-Za-z]/, '密码需包含字母')
     .regex(/\d/, '密码需包含数字'),
   nickname: z.string().min(1, '请输入昵称').max(50, '昵称过长'),
+  avatar: z.string().min(1, '请上传头像'),
+  phone: z.string().min(1, '请输入手机号').regex(PHONE_REGEX, '手机号须为 11 位数字'),
+  email: z.string().refine((v) => v === '' || EMAIL_REGEX.test(v), '邮箱格式不正确'),
   provinceCode: z.string().min(1, '请选择省份'),
   cityCode: z.string().min(1, '请选择城市'),
   districtCode: z.string().min(1, '请选择区县'),
@@ -39,9 +45,9 @@ export const userCreateSchema = z.object({
   username: z.string().min(1, '请输入用户名').max(50, '用户名过长'),
   password: passwordRule,
   nickname: z.string().min(1, '请输入昵称').max(50, '昵称过长'),
-  avatar: z.string(),
-  phone: z.string(),
-  email: z.string(),
+  avatar: z.string().min(1, '请上传头像'),
+  phone: z.string().min(1, '请输入手机号').regex(PHONE_REGEX, '手机号须为 11 位数字'),
+  email: z.string().refine((v) => v === '' || EMAIL_REGEX.test(v), '邮箱格式不正确'),
   provinceCode: z.string().min(1, '请选择省份'),
   cityCode: z.string().min(1, '请选择城市'),
   districtCode: z.string().min(1, '请选择区县'),
@@ -50,9 +56,9 @@ export const userCreateSchema = z.object({
 
 export const userUpdateSchema = z.object({
   nickname: z.string().min(1, '请输入昵称').max(50, '昵称过长'),
-  avatar: z.string(),
-  phone: z.string(),
-  email: z.string(),
+  avatar: z.string().min(1, '请上传头像'),
+  phone: z.string().min(1, '请输入手机号').regex(PHONE_REGEX, '手机号须为 11 位数字'),
+  email: z.string().refine((v) => v === '' || EMAIL_REGEX.test(v), '邮箱格式不正确'),
   provinceCode: z.string().min(1, '请选择省份'),
   cityCode: z.string().min(1, '请选择城市'),
   districtCode: z.string().min(1, '请选择区县'),

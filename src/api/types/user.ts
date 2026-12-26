@@ -29,8 +29,8 @@ export interface CreateUserPayload {
   username: string
   password: string
   nickname: string
-  avatar?: string
-  phone?: string
+  avatar: string
+  phone: string
   email?: string
   provinceCode: string
   cityCode: string
@@ -40,8 +40,8 @@ export interface CreateUserPayload {
 
 export interface UpdateUserPayload {
   nickname: string
-  avatar?: string
-  phone?: string
+  avatar: string
+  phone: string
   email?: string
   provinceCode: string
   cityCode: string

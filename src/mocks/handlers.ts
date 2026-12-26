@@ -82,6 +82,10 @@ export const handlers = [
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
 
+  http.post('/api/files', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: { url: '/default-avatar.svg' } })
+  }),
+
   http.get('/api/regions', ({ request }) => {
     const url = new URL(request.url)
     const parentCode = url.searchParams.get('parentCode')

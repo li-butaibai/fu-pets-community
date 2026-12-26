@@ -6,11 +6,14 @@ import { useI18n } from 'vue-i18n'
 import BaseTable from '@/components/common/BaseTable.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import { userApi } from '@/api/user'
+import { fileApi } from '@/api/file'
 import { roleApi } from '@/api/role'
 import { regionApi } from '@/api/region'
 import { useTable } from '@/composables/useTable'
 import { resetPasswordSchema, userCreateSchema, userUpdateSchema } from '@/utils/validate'
 import { feedback } from '@/utils/feedback'
+import { DEFAULT_AVATAR_URL } from '@/constants'
+import type { UploadRequestOptions } from 'element-plus'
 import type { RegionVO } from '@/api/types/region'
 import type { RoleVO } from '@/api/types/role'
 import type {
@@ -73,7 +76,7 @@ const {
 const [cUsername, cUsernameAttrs] = createDefineField('username')
 const [cPassword, cPasswordAttrs] = createDefineField('password')
 const [cNickname, cNicknameAttrs] = createDefineField('nickname')
-const [cAvatar, cAvatarAttrs] = createDefineField('avatar')
+const [cAvatar] = createDefineField('avatar')
 const [cPhone, cPhoneAttrs] = createDefineField('phone')
 const [cEmail, cEmailAttrs] = createDefineField('email')
 const [cProvinceCode, cProvinceCodeAttrs] = createDefineField('provinceCode')
@@ -101,7 +104,7 @@ const {
   resetForm: editResetForm,
 } = editForm
 const [eNickname, eNicknameAttrs] = editDefineField('nickname')
-const [eAvatar, eAvatarAttrs] = editDefineField('avatar')
+const [eAvatar] = editDefineField('avatar')
 const [ePhone, ePhoneAttrs] = editDefineField('phone')
 const [eEmail, eEmailAttrs] = editDefineField('email')
 const [eProvinceCode, eProvinceCodeAttrs] = editDefineField('provinceCode')
@@ -220,6 +223,46 @@ function onEditProvinceChange(code: string): void {
 function onEditCityChange(code: string): void {
   eDistrictCode.value = ''
   void fetchChildren(code).then((items) => (editDistricts.value = items))
+}
+
+function beforeAvatarUpload(raw: File): boolean {
+  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(raw.type)) {
+    feedback.error(t('auth.avatarTypeError'))
+    return false
+  }
+  if (raw.size > 2 * 1024 * 1024) {
+    feedback.error(t('auth.avatarSizeError'))
+    return false
+  }
+  return true
+}
+
+async function handleCreateAvatarUpload(options: UploadRequestOptions): Promise<void> {
+  try {
+    const result = await fileApi.upload(options.file)
+    cAvatar.value = result.url
+    feedback.success(t('auth.avatarUploadSuccess'))
+  } catch {
+    // surfaced by the http layer
+  }
+}
+
+async function handleEditAvatarUpload(options: UploadRequestOptions): Promise<void> {
+  try {
+    const result = await fileApi.upload(options.file)
+    eAvatar.value = result.url
+    feedback.success(t('auth.avatarUploadSuccess'))
+  } catch {
+    // surfaced by the http layer
+  }
+}
+
+function useDefaultCreateAvatar(): void {
+  cAvatar.value = DEFAULT_AVATAR_URL
+}
+
+function useDefaultEditAvatar(): void {
+  eAvatar.value = DEFAULT_AVATAR_URL
 }
 
 const onCreateSubmit = createHandleSubmit(async (values) => {
@@ -424,7 +467,20 @@ function toUser(value: unknown): UserVO {
           <el-input v-model="cNickname" v-bind="cNicknameAttrs" />
         </el-form-item>
         <el-form-item :label="t('users.avatar')" :error="createErrors.avatar">
-          <el-input v-model="cAvatar" v-bind="cAvatarAttrs" />
+          <div class="users__avatar-row">
+            <el-upload
+              :show-file-list="false"
+              :http-request="handleCreateAvatarUpload"
+              :before-upload="beforeAvatarUpload"
+              accept=".jpg,.jpeg,.png,.webp"
+            >
+              <img v-if="cAvatar" :src="cAvatar" class="users__avatar-preview" alt="avatar" />
+              <div v-else class="users__avatar-placeholder">+</div>
+            </el-upload>
+            <el-button link type="primary" @click="useDefaultCreateAvatar">
+              {{ t('auth.useDefaultAvatar') }}
+            </el-button>
+          </div>
         </el-form-item>
         <el-form-item :label="t('users.phone')" :error="createErrors.phone">
           <el-input v-model="cPhone" v-bind="cPhoneAttrs" />
@@ -509,7 +565,20 @@ function toUser(value: unknown): UserVO {
           <el-input v-model="eNickname" v-bind="eNicknameAttrs" />
         </el-form-item>
         <el-form-item :label="t('users.avatar')" :error="editErrors.avatar">
-          <el-input v-model="eAvatar" v-bind="eAvatarAttrs" />
+          <div class="users__avatar-row">
+            <el-upload
+              :show-file-list="false"
+              :http-request="handleEditAvatarUpload"
+              :before-upload="beforeAvatarUpload"
+              accept=".jpg,.jpeg,.png,.webp"
+            >
+              <img v-if="eAvatar" :src="eAvatar" class="users__avatar-preview" alt="avatar" />
+              <div v-else class="users__avatar-placeholder">+</div>
+            </el-upload>
+            <el-button link type="primary" @click="useDefaultEditAvatar">
+              {{ t('auth.useDefaultAvatar') }}
+            </el-button>
+          </div>
         </el-form-item>
         <el-form-item :label="t('users.phone')" :error="editErrors.phone">
           <el-input v-model="ePhone" v-bind="ePhoneAttrs" />
@@ -603,6 +672,32 @@ function toUser(value: unknown): UserVO {
 .users {
   &__role-tag {
     margin-right: 4px;
+  }
+
+  &__avatar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__avatar-preview {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--el-border-color);
+  }
+
+  &__avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border: 1px dashed var(--el-border-color);
+    border-radius: 50%;
+    color: var(--el-text-color-secondary);
+    font-size: 24px;
   }
 }
 
