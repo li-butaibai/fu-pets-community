@@ -16,7 +16,7 @@ const authStore = useAuthStore()
 
 const { errors, defineField, handleSubmit, isSubmitting } = useForm<LoginFormValues>({
   validationSchema: toTypedSchema(loginSchema),
-  initialValues: { username: 'admin', password: '123456' },
+  initialValues: { username: '', password: '' },
 })
 
 const [username, usernameAttrs] = defineField('username')
@@ -34,12 +34,6 @@ const onSubmit = handleSubmit(async (formValues) => {
     feedback.error(message)
   }
 })
-
-function demoLogin(): void {
-  username.value = 'admin'
-  password.value = '123456'
-  void onSubmit()
-}
 </script>
 
 <template>
@@ -70,8 +64,6 @@ function demoLogin(): void {
         >
           {{ t('auth.login') }}
         </el-button>
-        <el-button class="login__demo" @click="demoLogin">{{ t('auth.demoLogin') }}</el-button>
-        <p class="login__hint">{{ t('auth.loginHint') }}</p>
         <p class="login__register">
           <el-button link type="primary" @click="router.push('/register')">
             {{ t('auth.goRegister') }}
