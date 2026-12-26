@@ -56,6 +56,18 @@ export const rootRoute: RouteRecordRaw = {
         permissions: ['item:read'],
       },
     },
+    {
+      path: 'users',
+      name: 'Users',
+      component: () => import('@/views/users/UsersView.vue'),
+      meta: {
+        title: 'menu.users',
+        icon: 'mdi:account-group',
+        requiresAuth: true,
+        keepAlive: true,
+        permissions: ['user:manage'],
+      },
+    },
   ],
 }
 

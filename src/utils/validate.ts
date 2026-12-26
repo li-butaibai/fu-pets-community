@@ -28,3 +28,41 @@ export const registerSchema = z.object({
 export type LoginFormValues = z.infer<typeof loginSchema>
 export type ItemFormValues = z.infer<typeof itemSchema>
 export type RegisterFormValues = z.infer<typeof registerSchema>
+
+const passwordRule = z
+  .string()
+  .min(8, '密码至少 8 位')
+  .regex(/[A-Za-z]/, '密码需包含字母')
+  .regex(/\d/, '密码需包含数字')
+
+export const userCreateSchema = z.object({
+  username: z.string().min(1, '请输入用户名').max(50, '用户名过长'),
+  password: passwordRule,
+  nickname: z.string().min(1, '请输入昵称').max(50, '昵称过长'),
+  avatar: z.string(),
+  phone: z.string(),
+  email: z.string(),
+  provinceCode: z.string().min(1, '请选择省份'),
+  cityCode: z.string().min(1, '请选择城市'),
+  districtCode: z.string().min(1, '请选择区县'),
+  roleIds: z.array(z.number()).min(1, '请选择角色'),
+})
+
+export const userUpdateSchema = z.object({
+  nickname: z.string().min(1, '请输入昵称').max(50, '昵称过长'),
+  avatar: z.string(),
+  phone: z.string(),
+  email: z.string(),
+  provinceCode: z.string().min(1, '请选择省份'),
+  cityCode: z.string().min(1, '请选择城市'),
+  districtCode: z.string().min(1, '请选择区县'),
+  roleIds: z.array(z.number()).min(1, '请选择角色'),
+})
+
+export const resetPasswordSchema = z.object({
+  newPassword: passwordRule,
+})
+
+export type UserCreateFormValues = z.infer<typeof userCreateSchema>
+export type UserUpdateFormValues = z.infer<typeof userUpdateSchema>
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
