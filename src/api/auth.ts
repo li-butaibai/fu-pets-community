@@ -1,10 +1,18 @@
 import { request } from '@/utils/http'
-import type { LoginPayload, LoginResult, UserProfile } from './types/auth'
+import type { LoginPayload, LoginResult, RegisterPayload, UserProfile } from './types/auth'
 
 export const authApi = {
   login(payload: LoginPayload) {
     return request<LoginResult>({
       url: '/auth/login',
+      method: 'post',
+      data: payload,
+      silentError: true,
+    })
+  },
+  register(payload: RegisterPayload) {
+    return request<void>({
+      url: '/auth/register',
       method: 'post',
       data: payload,
       silentError: true,

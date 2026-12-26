@@ -72,6 +72,11 @@ function demoLogin(): void {
         </el-button>
         <el-button class="login__demo" @click="demoLogin">{{ t('auth.demoLogin') }}</el-button>
         <p class="login__hint">{{ t('auth.loginHint') }}</p>
+        <p class="login__register">
+          <el-button link type="primary" @click="router.push('/register')">
+            {{ t('auth.goRegister') }}
+          </el-button>
+        </p>
       </el-form>
     </el-card>
   </div>
@@ -120,6 +125,11 @@ function demoLogin(): void {
     margin: 16px 0 0;
     color: var(--el-text-color-secondary);
     font-size: 12px;
+    text-align: center;
+  }
+
+  &__register {
+    margin: 8px 0 0;
     text-align: center;
   }
 }

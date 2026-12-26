@@ -12,5 +12,19 @@ export const itemSchema = z.object({
   status: z.enum(['active', 'inactive']),
 })
 
+export const registerSchema = z.object({
+  username: z.string().min(1, '请输入用户名').max(50, '用户名过长'),
+  password: z
+    .string()
+    .min(8, '密码至少 8 位')
+    .regex(/[A-Za-z]/, '密码需包含字母')
+    .regex(/\d/, '密码需包含数字'),
+  nickname: z.string().min(1, '请输入昵称').max(50, '昵称过长'),
+  provinceCode: z.string().min(1, '请选择省份'),
+  cityCode: z.string().min(1, '请选择城市'),
+  districtCode: z.string().min(1, '请选择区县'),
+})
+
 export type LoginFormValues = z.infer<typeof loginSchema>
 export type ItemFormValues = z.infer<typeof itemSchema>
+export type RegisterFormValues = z.infer<typeof registerSchema>

@@ -15,6 +15,15 @@ const LOGIN_RESULT: LoginResult = {
   refreshToken: 'mock-refresh-token',
 }
 
+const REGIONS: Array<{ code: string; name: string; parentCode: string | null }> = [
+  { code: '110000', name: '北京市', parentCode: null },
+  { code: '440000', name: '广东省', parentCode: null },
+  { code: '110100', name: '北京市', parentCode: '110000' },
+  { code: '440300', name: '深圳市', parentCode: '440000' },
+  { code: '110101', name: '东城区', parentCode: '110100' },
+  { code: '440305', name: '南山区', parentCode: '440300' },
+]
+
 let items: ItemVO[] = [
   {
     id: '1',
@@ -60,6 +69,26 @@ export const handlers = [
 
   http.post('/api/auth/logout', () => {
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.post('/api/auth/register', async ({ request }) => {
+    const body = (await request.json()) as { username?: string }
+    if (body.username === 'admin') {
+      return HttpResponse.json(
+        { code: 40901, message: '用户名已被占用', data: null },
+        { status: 409 },
+      )
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.get('/api/regions', ({ request }) => {
+    const url = new URL(request.url)
+    const parentCode = url.searchParams.get('parentCode')
+    const data = REGIONS.filter((region) =>
+      parentCode ? region.parentCode === parentCode : region.parentCode === null,
+    ).map(({ code, name }) => ({ code, name }))
+    return HttpResponse.json({ code: 0, message: 'ok', data })
   }),
 
   http.get('/api/auth/profile', () => {

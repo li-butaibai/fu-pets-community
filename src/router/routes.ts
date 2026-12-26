@@ -8,6 +8,12 @@ export const constantRoutes: RouteRecordRaw[] = [
     meta: { title: 'auth.login', hidden: true },
   },
   {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/auth/RegisterView.vue'),
+    meta: { title: 'auth.registerTitle', hidden: true },
+  },
+  {
     path: '/403',
     name: 'Forbidden',
     component: () => import('@/views/error/ForbiddenView.vue'),
