@@ -68,6 +68,18 @@ export const rootRoute: RouteRecordRaw = {
         permissions: ['user:manage'],
       },
     },
+    {
+      path: 'permissions',
+      name: 'Permissions',
+      component: () => import('@/views/permissions/PermissionsView.vue'),
+      meta: {
+        title: 'menu.permissions',
+        icon: 'mdi:shield-key',
+        requiresAuth: true,
+        keepAlive: true,
+        permissions: ['permission:manage'],
+      },
+    },
   ],
 }
 

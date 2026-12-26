@@ -63,6 +63,21 @@ export const resetPasswordSchema = z.object({
   newPassword: passwordRule,
 })
 
+export const permissionCreateSchema = z.object({
+  code: z
+    .string()
+    .min(1, '请输入权限点标识')
+    .max(50, '标识过长')
+    .regex(/^[a-z0-9]+:[a-z0-9]+$/, '标识需为小写「资源:动作」格式'),
+  name: z.string().min(1, '请输入权限点名称').max(50, '名称过长'),
+})
+
+export const permissionUpdateSchema = z.object({
+  name: z.string().min(1, '请输入权限点名称').max(50, '名称过长'),
+})
+
 export type UserCreateFormValues = z.infer<typeof userCreateSchema>
 export type UserUpdateFormValues = z.infer<typeof userUpdateSchema>
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
+export type PermissionCreateFormValues = z.infer<typeof permissionCreateSchema>
+export type PermissionUpdateFormValues = z.infer<typeof permissionUpdateSchema>

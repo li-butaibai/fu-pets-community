@@ -48,6 +48,7 @@ export default {
     dashboard: 'Dashboard',
     items: 'Items',
     users: 'Users',
+    permissions: 'Permissions',
   },
   dashboard: {
     welcome: 'Welcome to the Pets Community admin',
@@ -95,6 +96,18 @@ export default {
     deleteSuccess: 'Deleted',
     disableSuccess: 'Disabled',
     enableSuccess: 'Enabled',
+  },
+  permissions: {
+    title: 'Permissions',
+    create: 'Create permission',
+    edit: 'Edit permission',
+    code: 'Code',
+    name: 'Name',
+    codeImmutable: 'Code cannot be changed after creation',
+    createSuccess: 'Created',
+    saveSuccess: 'Saved',
+    deleteSuccess: 'Deleted',
+    deleteConfirm: 'Delete this permission?',
   },
   error: {
     forbidden: '403 Forbidden',

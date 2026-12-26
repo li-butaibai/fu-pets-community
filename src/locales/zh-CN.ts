@@ -48,6 +48,7 @@ export default {
     dashboard: '仪表盘',
     items: '商品管理',
     users: '用户管理',
+    permissions: '权限点管理',
   },
   dashboard: {
     welcome: '欢迎使用宠物社区管理后台',
@@ -95,6 +96,18 @@ export default {
     deleteSuccess: '删除成功',
     disableSuccess: '已禁用',
     enableSuccess: '已启用',
+  },
+  permissions: {
+    title: '权限点管理',
+    create: '新增权限点',
+    edit: '编辑权限点',
+    code: '权限点标识',
+    name: '权限点名称',
+    codeImmutable: '标识创建后不可修改',
+    createSuccess: '创建成功',
+    saveSuccess: '保存成功',
+    deleteSuccess: '删除成功',
+    deleteConfirm: '确定删除该权限点吗？',
   },
   error: {
     forbidden: '403 无权限访问',
