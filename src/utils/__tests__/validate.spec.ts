@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { registerSchema } from '@/utils/validate'
+import { registerSchema, roleCreateSchema, roleUpdateSchema } from '@/utils/validate'
 
 const base = {
   username: 'zhangsan',
@@ -35,5 +35,39 @@ describe('registerSchema', () => {
     expect(registerSchema.safeParse({ ...base, districtCode: '' }).success).toBe(false)
     expect(registerSchema.safeParse({ ...base, cityCode: '' }).success).toBe(false)
     expect(registerSchema.safeParse({ ...base, provinceCode: '' }).success).toBe(false)
+  })
+})
+
+describe('roleCreateSchema', () => {
+  const base = { code: 'operator', name: '运营', permissionIds: [4] }
+
+  it('accepts a valid role payload', () => {
+    expect(roleCreateSchema.safeParse(base).success).toBe(true)
+  })
+
+  it('rejects an uppercase code', () => {
+    expect(roleCreateSchema.safeParse({ ...base, code: 'Operator' }).success).toBe(false)
+  })
+
+  it('rejects a code containing invalid characters', () => {
+    expect(roleCreateSchema.safeParse({ ...base, code: 'operator-role' }).success).toBe(false)
+  })
+
+  it('rejects a blank name', () => {
+    expect(roleCreateSchema.safeParse({ ...base, name: '' }).success).toBe(false)
+  })
+
+  it('allows an empty permission set', () => {
+    expect(roleCreateSchema.safeParse({ ...base, permissionIds: [] }).success).toBe(true)
+  })
+})
+
+describe('roleUpdateSchema', () => {
+  it('accepts a name with permissions', () => {
+    expect(roleUpdateSchema.safeParse({ name: '运营', permissionIds: [4, 5] }).success).toBe(true)
+  })
+
+  it('rejects a blank name', () => {
+    expect(roleUpdateSchema.safeParse({ name: '', permissionIds: [] }).success).toBe(false)
   })
 })

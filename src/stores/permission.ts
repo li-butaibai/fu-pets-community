@@ -25,7 +25,17 @@ export const usePermissionStore = defineStore('permission', () => {
   }
 
   function filterByPermission(routes: RouteRecordRaw[]): RouteRecordRaw[] {
-    return routes.filter((route) => checkMeta(route.meta?.roles, route.meta?.permissions))
+    const result: RouteRecordRaw[] = []
+    for (const route of routes) {
+      if (route.children && route.children.length) {
+        const children = filterByPermission(route.children)
+        if (children.length === 0) continue
+        result.push({ ...route, children })
+      } else if (checkMeta(route.meta?.roles, route.meta?.permissions)) {
+        result.push(route)
+      }
+    }
+    return result
   }
 
   function initRoutes(): RouteRecordRaw[] {

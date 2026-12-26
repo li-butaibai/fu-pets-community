@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/common/AppIcon.vue'
@@ -31,6 +32,28 @@ function resolvePath(base: string, path: string): string {
   return `${base}/${path}`.replace(/\/{2,}/g, '/')
 }
 
+interface TabGroup {
+  route: RouteRecordRaw
+  path: string
+}
+
+function collectTabGroups(routes: RouteRecordRaw[], base = ''): TabGroup[] {
+  const groups: TabGroup[] = []
+  for (const route of routes) {
+    const full = resolvePath(base, route.path)
+    if (route.meta?.tabGroup) groups.push({ route, path: full })
+    if (route.children && route.children.length)
+      groups.push(...collectTabGroups(route.children, full))
+  }
+  return groups
+}
+
+const activeTabGroup = computed(() =>
+  collectTabGroups(menus.value).find((group) => route.path.startsWith(group.path)),
+)
+
+const menuActive = computed(() => activeTabGroup.value?.path ?? route.path)
+
 function toggleLocale(): void {
   const next = locale.value === 'zh-CN' ? 'en-US' : 'zh-CN'
   locale.value = next
@@ -51,7 +74,7 @@ function handleLogout(): void {
         <span v-if="!sidebarCollapsed" class="layout__logo-text">Pets AI</span>
       </div>
       <el-menu
-        :default-active="route.path"
+        :default-active="menuActive"
         :collapse="sidebarCollapsed"
         :collapse-transition="false"
         class="layout__menu"
@@ -116,6 +139,19 @@ function handleLogout(): void {
       </el-header>
 
       <el-main class="layout__main">
+        <div v-if="activeTabGroup" class="layout__tabs">
+          <router-link
+            v-for="child in activeTabGroup.route.children ?? []"
+            :key="child.path"
+            :to="resolvePath(activeTabGroup.path, child.path)"
+            class="layout__tab"
+            :class="{
+              'layout__tab--active': route.path === resolvePath(activeTabGroup.path, child.path),
+            }"
+          >
+            {{ t(child.meta?.title ?? '') }}
+          </router-link>
+        </div>
         <router-view v-slot="{ Component, route: r }">
           <keep-alive :include="cachedViews">
             <component :is="Component" :key="r.fullPath" />
@@ -195,8 +231,31 @@ function handleLogout(): void {
   }
 
   &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     padding: 16px;
     background-color: var(--el-bg-color-page);
+  }
+
+  &__tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--el-border-color-light);
+  }
+
+  &__tab {
+    padding: 8px 16px;
+    font-size: 14px;
+    color: var(--el-text-color-regular);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+
+    &--active {
+      color: var(--el-color-primary);
+      font-weight: 600;
+      border-bottom-color: var(--el-color-primary);
+    }
   }
 }
 </style>

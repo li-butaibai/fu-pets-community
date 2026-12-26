@@ -57,28 +57,63 @@ export const rootRoute: RouteRecordRaw = {
       },
     },
     {
-      path: 'users',
-      name: 'Users',
-      component: () => import('@/views/users/UsersView.vue'),
+      path: 'system',
+      name: 'SystemConfig',
+      redirect: '/system/users',
       meta: {
-        title: 'menu.users',
-        icon: 'mdi:account-group',
+        title: 'menu.system',
+        icon: 'mdi:cog',
         requiresAuth: true,
-        keepAlive: true,
-        permissions: ['user:manage'],
       },
-    },
-    {
-      path: 'permissions',
-      name: 'Permissions',
-      component: () => import('@/views/permissions/PermissionsView.vue'),
-      meta: {
-        title: 'menu.permissions',
-        icon: 'mdi:shield-key',
-        requiresAuth: true,
-        keepAlive: true,
-        permissions: ['permission:manage'],
-      },
+      children: [
+        {
+          path: 'users',
+          name: 'Users',
+          component: () => import('@/views/users/UsersView.vue'),
+          meta: {
+            title: 'menu.users',
+            icon: 'mdi:account-group',
+            requiresAuth: true,
+            keepAlive: true,
+            permissions: ['user:manage'],
+          },
+        },
+        {
+          path: 'perm',
+          name: 'PermissionMgmt',
+          redirect: '/system/perm/roles',
+          meta: {
+            title: 'menu.permissionMgmt',
+            icon: 'mdi:shield-key',
+            requiresAuth: true,
+            tabGroup: true,
+          },
+          children: [
+            {
+              path: 'roles',
+              name: 'Roles',
+              component: () => import('@/views/roles/RolesView.vue'),
+              meta: {
+                title: 'menu.roles',
+                requiresAuth: true,
+                keepAlive: true,
+                permissions: ['role:manage'],
+              },
+            },
+            {
+              path: 'permissions',
+              name: 'Permissions',
+              component: () => import('@/views/permissions/PermissionsView.vue'),
+              meta: {
+                title: 'menu.permissions',
+                requiresAuth: true,
+                keepAlive: true,
+                permissions: ['permission:manage'],
+              },
+            },
+          ],
+        },
+      ],
     },
   ],
 }

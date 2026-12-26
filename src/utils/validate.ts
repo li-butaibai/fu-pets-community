@@ -76,8 +76,25 @@ export const permissionUpdateSchema = z.object({
   name: z.string().min(1, '请输入权限点名称').max(50, '名称过长'),
 })
 
+export const roleCreateSchema = z.object({
+  code: z
+    .string()
+    .min(1, '请输入角色标识')
+    .max(50, '标识过长')
+    .regex(/^[a-z0-9]+$/, '标识需为小写英文或数字'),
+  name: z.string().min(1, '请输入角色名称').max(50, '名称过长'),
+  permissionIds: z.array(z.number()),
+})
+
+export const roleUpdateSchema = z.object({
+  name: z.string().min(1, '请输入角色名称').max(50, '名称过长'),
+  permissionIds: z.array(z.number()),
+})
+
 export type UserCreateFormValues = z.infer<typeof userCreateSchema>
 export type UserUpdateFormValues = z.infer<typeof userUpdateSchema>
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
 export type PermissionCreateFormValues = z.infer<typeof permissionCreateSchema>
 export type PermissionUpdateFormValues = z.infer<typeof permissionUpdateSchema>
+export type RoleCreateFormValues = z.infer<typeof roleCreateSchema>
+export type RoleUpdateFormValues = z.infer<typeof roleUpdateSchema>
