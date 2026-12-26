@@ -1,0 +1,8 @@
+dist
+node_modules
+coverage
+stats.html
+playwright-report
+test-results
+pnpm-lock.yaml
+public/mockServiceWorker.js

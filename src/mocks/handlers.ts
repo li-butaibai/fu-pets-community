@@ -1,0 +1,97 @@
+import { http, HttpResponse, delay } from 'msw'
+import type { ItemPayload, ItemVO } from '@/api/types/item'
+import type { LoginResult, UserProfile } from '@/api/types/auth'
+
+const DEMO_PROFILE: UserProfile = {
+  id: '1',
+  username: 'admin',
+  nickname: '管理员',
+  roles: ['admin'],
+  permissions: ['item:read', 'item:create', 'item:update', 'item:delete'],
+}
+
+const LOGIN_RESULT: LoginResult = {
+  accessToken: 'mock-access-token',
+  refreshToken: 'mock-refresh-token',
+}
+
+let items: ItemVO[] = [
+  {
+    id: '1',
+    name: '猫粮 5kg',
+    category: 'food',
+    price: 129,
+    status: 'active',
+    createdAt: '2026-01-01T10:00:00.000Z',
+  },
+  {
+    id: '2',
+    name: '逗猫棒',
+    category: 'toy',
+    price: 19.9,
+    status: 'active',
+    createdAt: '2026-01-02T10:00:00.000Z',
+  },
+  {
+    id: '3',
+    name: '宠物维生素',
+    category: 'medicine',
+    price: 89,
+    status: 'inactive',
+    createdAt: '2026-01-03T10:00:00.000Z',
+  },
+]
+
+export const handlers = [
+  http.post('/api/auth/login', async ({ request }) => {
+    const body = (await request.json()) as { username?: string; password?: string }
+    if (body.username === 'admin' && body.password === '123456') {
+      return HttpResponse.json({ code: 0, message: 'ok', data: LOGIN_RESULT })
+    }
+    return HttpResponse.json({ code: 400, message: '用户名或密码错误', data: null })
+  }),
+
+  http.post('/api/auth/refresh', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: LOGIN_RESULT })
+  }),
+
+  http.get('/api/auth/profile', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: DEMO_PROFILE })
+  }),
+
+  http.get('/api/items', async ({ request }) => {
+    const url = new URL(request.url)
+    const page = Number(url.searchParams.get('page') ?? 1)
+    const pageSize = Number(url.searchParams.get('pageSize') ?? 10)
+    const keyword = url.searchParams.get('keyword') ?? ''
+    const filtered = items.filter((item) => (keyword ? item.name.includes(keyword) : true))
+    const start = (page - 1) * pageSize
+    const list = filtered.slice(start, start + pageSize)
+    await delay(300)
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: { list, total: filtered.length, page, pageSize },
+    })
+  }),
+
+  http.post('/api/items', async ({ request }) => {
+    const body = (await request.json()) as ItemPayload
+    const item: ItemVO = { id: String(Date.now()), ...body, createdAt: new Date().toISOString() }
+    items.unshift(item)
+    return HttpResponse.json({ code: 0, message: 'ok', data: item })
+  }),
+
+  http.put('/api/items/:id', async ({ request, params }) => {
+    const body = (await request.json()) as ItemPayload
+    const id = params.id as string
+    items = items.map((item) => (item.id === id ? { ...item, ...body } : item))
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.delete('/api/items/:id', ({ params }) => {
+    const id = params.id as string
+    items = items.filter((item) => item.id !== id)
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+]
