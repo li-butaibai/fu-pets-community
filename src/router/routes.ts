@@ -8,6 +8,12 @@ export const constantRoutes: RouteRecordRaw[] = [
     meta: { title: 'auth.login', hidden: true },
   },
   {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/auth/RegisterView.vue'),
+    meta: { title: 'auth.registerTitle', hidden: true },
+  },
+  {
     path: '/403',
     name: 'Forbidden',
     component: () => import('@/views/error/ForbiddenView.vue'),
@@ -49,6 +55,65 @@ export const rootRoute: RouteRecordRaw = {
         keepAlive: true,
         permissions: ['item:read'],
       },
+    },
+    {
+      path: 'system',
+      name: 'SystemConfig',
+      redirect: '/system/users',
+      meta: {
+        title: 'menu.system',
+        icon: 'mdi:cog',
+        requiresAuth: true,
+      },
+      children: [
+        {
+          path: 'users',
+          name: 'Users',
+          component: () => import('@/views/users/UsersView.vue'),
+          meta: {
+            title: 'menu.users',
+            icon: 'mdi:account-group',
+            requiresAuth: true,
+            keepAlive: true,
+            permissions: ['user:manage'],
+          },
+        },
+        {
+          path: 'perm',
+          name: 'PermissionMgmt',
+          redirect: '/system/perm/roles',
+          meta: {
+            title: 'menu.permissionMgmt',
+            icon: 'mdi:shield-key',
+            requiresAuth: true,
+            tabGroup: true,
+          },
+          children: [
+            {
+              path: 'roles',
+              name: 'Roles',
+              component: () => import('@/views/roles/RolesView.vue'),
+              meta: {
+                title: 'menu.roles',
+                requiresAuth: true,
+                keepAlive: true,
+                permissions: ['role:manage'],
+              },
+            },
+            {
+              path: 'permissions',
+              name: 'Permissions',
+              component: () => import('@/views/permissions/PermissionsView.vue'),
+              meta: {
+                title: 'menu.permissions',
+                requiresAuth: true,
+                keepAlive: true,
+                permissions: ['permission:manage'],
+              },
+            },
+          ],
+        },
+      ],
     },
   ],
 }

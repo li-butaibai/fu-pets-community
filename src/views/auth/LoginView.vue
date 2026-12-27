@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AxiosError } from 'axios'
 import { useRoute, useRouter } from 'vue-router'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -15,7 +16,7 @@ const authStore = useAuthStore()
 
 const { errors, defineField, handleSubmit, isSubmitting } = useForm<LoginFormValues>({
   validationSchema: toTypedSchema(loginSchema),
-  initialValues: { username: 'admin', password: '123456' },
+  initialValues: { username: '', password: '' },
 })
 
 const [username, usernameAttrs] = defineField('username')
@@ -27,16 +28,12 @@ const onSubmit = handleSubmit(async (formValues) => {
     feedback.success(t('auth.loginSuccess'))
     const redirect = (route.query.redirect as string | undefined) ?? '/'
     await router.push(redirect)
-  } catch {
-    // Login error is already surfaced by the HTTP layer.
+  } catch (error) {
+    const data = error instanceof AxiosError ? error.response?.data : undefined
+    const message = (data as { message?: string } | undefined)?.message ?? t('auth.loginFailed')
+    feedback.error(message)
   }
 })
-
-function demoLogin(): void {
-  username.value = 'admin'
-  password.value = '123456'
-  void onSubmit()
-}
 </script>
 
 <template>
@@ -67,8 +64,11 @@ function demoLogin(): void {
         >
           {{ t('auth.login') }}
         </el-button>
-        <el-button class="login__demo" @click="demoLogin">{{ t('auth.demoLogin') }}</el-button>
-        <p class="login__hint">{{ t('auth.loginHint') }}</p>
+        <p class="login__register">
+          <el-button link type="primary" @click="router.push('/register')">
+            {{ t('auth.goRegister') }}
+          </el-button>
+        </p>
       </el-form>
     </el-card>
   </div>
@@ -117,6 +117,11 @@ function demoLogin(): void {
     margin: 16px 0 0;
     color: var(--el-text-color-secondary);
     font-size: 12px;
+    text-align: center;
+  }
+
+  &__register {
+    margin: 8px 0 0;
     text-align: center;
   }
 }

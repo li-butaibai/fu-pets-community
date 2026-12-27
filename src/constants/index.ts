@@ -12,3 +12,6 @@ export type Theme = 'light' | 'dark' | 'system'
 
 /** Category options for the sample Items CRUD view. */
 export const ITEM_CATEGORIES = ['food', 'toy', 'medicine', 'accessory'] as const
+
+/** System-provided default dog avatar, selectable when no image is uploaded. */
+export const DEFAULT_AVATAR_URL = '/default-avatar.svg'

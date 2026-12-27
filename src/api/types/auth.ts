@@ -3,13 +3,25 @@ export interface LoginPayload {
   password: string
 }
 
+export interface RegisterPayload {
+  username: string
+  password: string
+  nickname: string
+  avatar: string
+  phone: string
+  email?: string
+  provinceCode: string
+  cityCode: string
+  districtCode: string
+}
+
 export interface LoginResult {
   accessToken: string
   refreshToken: string
 }
 
 export interface UserProfile {
-  id: string
+  id: number
   username: string
   nickname: string
   avatar?: string

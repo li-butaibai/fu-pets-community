@@ -3,17 +3,26 @@ import type { ItemPayload, ItemVO } from '@/api/types/item'
 import type { LoginResult, UserProfile } from '@/api/types/auth'
 
 const DEMO_PROFILE: UserProfile = {
-  id: '1',
+  id: 1,
   username: 'admin',
   nickname: '管理员',
   roles: ['admin'],
-  permissions: ['item:read', 'item:create', 'item:update', 'item:delete'],
+  permissions: ['user:manage', 'role:manage', 'permission:manage', 'item:read', 'pet:read'],
 }
 
 const LOGIN_RESULT: LoginResult = {
   accessToken: 'mock-access-token',
   refreshToken: 'mock-refresh-token',
 }
+
+const REGIONS: Array<{ code: string; name: string; parentCode: string | null }> = [
+  { code: '110000', name: '北京市', parentCode: null },
+  { code: '440000', name: '广东省', parentCode: null },
+  { code: '110100', name: '北京市', parentCode: '110000' },
+  { code: '440300', name: '深圳市', parentCode: '440000' },
+  { code: '110101', name: '东城区', parentCode: '110100' },
+  { code: '440305', name: '南山区', parentCode: '440300' },
+]
 
 let items: ItemVO[] = [
   {
@@ -48,11 +57,42 @@ export const handlers = [
     if (body.username === 'admin' && body.password === '123456') {
       return HttpResponse.json({ code: 0, message: 'ok', data: LOGIN_RESULT })
     }
-    return HttpResponse.json({ code: 400, message: '用户名或密码错误', data: null })
+    return HttpResponse.json(
+      { code: 40002, message: '用户名或密码错误', data: null },
+      { status: 400 },
+    )
   }),
 
   http.post('/api/auth/refresh', () => {
     return HttpResponse.json({ code: 0, message: 'ok', data: LOGIN_RESULT })
+  }),
+
+  http.post('/api/auth/logout', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.post('/api/auth/register', async ({ request }) => {
+    const body = (await request.json()) as { username?: string }
+    if (body.username === 'admin') {
+      return HttpResponse.json(
+        { code: 40901, message: '用户名已被占用', data: null },
+        { status: 409 },
+      )
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.post('/api/files', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: { url: '/default-avatar.svg' } })
+  }),
+
+  http.get('/api/regions', ({ request }) => {
+    const url = new URL(request.url)
+    const parentCode = url.searchParams.get('parentCode')
+    const data = REGIONS.filter((region) =>
+      parentCode ? region.parentCode === parentCode : region.parentCode === null,
+    ).map(({ code, name }) => ({ code, name }))
+    return HttpResponse.json({ code: 0, message: 'ok', data })
   }),
 
   http.get('/api/auth/profile', () => {

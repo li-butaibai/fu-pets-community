@@ -1,5 +1,5 @@
 import { request } from '@/utils/http'
-import type { LoginPayload, LoginResult, UserProfile } from './types/auth'
+import type { LoginPayload, LoginResult, RegisterPayload, UserProfile } from './types/auth'
 
 export const authApi = {
   login(payload: LoginPayload) {
@@ -10,10 +10,23 @@ export const authApi = {
       silentError: true,
     })
   },
+  register(payload: RegisterPayload) {
+    return request<void>({
+      url: '/auth/register',
+      method: 'post',
+      data: payload,
+      silentError: true,
+    })
+  },
   getProfile() {
     return request<UserProfile>({ url: '/auth/profile', method: 'get' })
   },
-  logout() {
-    return request<void>({ url: '/auth/logout', method: 'post', silentError: true })
+  logout(refreshToken: string) {
+    return request<void>({
+      url: '/auth/logout',
+      method: 'post',
+      data: { refreshToken },
+      silentError: true,
+    })
   },
 }

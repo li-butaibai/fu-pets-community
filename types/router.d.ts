@@ -18,5 +18,7 @@ declare module 'vue-router' {
     icon?: string
     /** highlight a different menu item */
     activeMenu?: string
+    /** render this route's children as horizontal tabs in the content area */
+    tabGroup?: boolean
   }
 }
