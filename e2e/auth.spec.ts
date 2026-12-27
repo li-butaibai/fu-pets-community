@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 
 async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto('/')
+  await page.getByPlaceholder('用户名').fill('admin')
+  await page.getByPlaceholder('密码').fill('123456')
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByText('欢迎使用宠物社区管理后台')).toBeVisible()
 }
@@ -12,9 +14,7 @@ test('登录页默认渲染', async ({ page }) => {
 })
 
 test('admin 登录进入仪表盘', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  await expect(page.getByText('欢迎使用宠物社区管理后台')).toBeVisible()
+  await loginAsAdmin(page)
 })
 
 test('左侧菜单显示「系统配置」', async ({ page }) => {
