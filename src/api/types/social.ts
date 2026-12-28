@@ -1,7 +1,27 @@
 // pet-social 各子域共享的请求 / 响应类型（骨架）。
 // 后续各 Story 对齐后端 VO/DTO 时在此文件或子域类型文件中细化，不改后端为唯一权威。
 
-export type Species = 'DOG' | 'CAT' | 'OTHER'
+export type Species =
+  | 'DOG'
+  | 'CAT'
+  | 'BIRD'
+  | 'FISH'
+  | 'RABBIT'
+  | 'RODENT'
+  | 'TURTLE'
+  | 'REPTILE'
+  | 'AMPHIBIAN'
+  | 'EXOTIC'
+
+/** 品种主数据条目（GET /api/breeds?species=）。 */
+export interface BreedVO {
+  id: number
+  species: Species
+  groupName?: string
+  name: string
+  alias?: string
+  popularity?: string
+}
 export type Gender = 'MALE' | 'FEMALE' | 'UNKNOWN'
 export type AgeUnit = 'YEAR' | 'MONTH'
 export type PostVisibility = 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE'

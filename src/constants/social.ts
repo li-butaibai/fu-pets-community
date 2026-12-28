@@ -9,17 +9,45 @@ import type {
   WalkStatus,
 } from '@/api/types/social'
 
+/** 种类顺序（10 类，与后端 Species 枚举一致，供下拉与 mock 复用）。 */
+export const SPECIES_ORDER: readonly Species[] = [
+  'DOG',
+  'CAT',
+  'BIRD',
+  'FISH',
+  'RABBIT',
+  'RODENT',
+  'TURTLE',
+  'REPTILE',
+  'AMPHIBIAN',
+  'EXOTIC',
+] as const
+
 /** 种类展示文案（骨架，后续接 i18n 时迁移到语言包）。 */
 export const SPECIES_LABEL: Record<Species, string> = {
-  DOG: '狗',
+  DOG: '犬',
   CAT: '猫',
-  OTHER: '其他',
+  BIRD: '鸟',
+  FISH: '鱼',
+  RABBIT: '兔',
+  RODENT: '鼠类',
+  TURTLE: '龟',
+  REPTILE: '爬宠',
+  AMPHIBIAN: '两栖',
+  EXOTIC: '异宠',
 }
 
 export const SPECIES_EMOJI: Record<Species, string> = {
   DOG: '🐶',
   CAT: '🐱',
-  OTHER: '🐾',
+  BIRD: '🦜',
+  FISH: '🐠',
+  RABBIT: '🐰',
+  RODENT: '🐹',
+  TURTLE: '🐢',
+  REPTILE: '🦎',
+  AMPHIBIAN: '🐸',
+  EXOTIC: '🦔',
 }
 
 export const GENDER_LABEL: Record<Gender, string> = {

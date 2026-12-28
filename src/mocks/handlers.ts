@@ -3,10 +3,12 @@ import type { ItemPayload, ItemVO } from '@/api/types/item'
 import type { LoginResult, UserProfile } from '@/api/types/auth'
 import type {
   BlockVO,
+  BreedVO,
   NotificationType,
   NotificationVO,
   PetPayload,
   PetVO,
+  Species,
 } from '@/api/types/social'
 
 const DEMO_PROFILE: UserProfile = {
@@ -388,26 +390,129 @@ function toCommentVO(comment: MockComment) {
   }
 }
 
+/** ---- 品种主数据：种类 → 品种级联下拉（等价真实后端 /api/breeds） ---- */
+
+const MOCK_BREEDS: BreedVO[] = [
+  {
+    id: 1,
+    species: 'DOG',
+    groupName: '中型犬',
+    name: '威尔士柯基犬',
+    alias: '柯基',
+    popularity: '高',
+  },
+  {
+    id: 2,
+    species: 'DOG',
+    groupName: '小型伴侣犬',
+    name: '贵宾犬',
+    alias: '泰迪、贵妇犬',
+    popularity: '高',
+  },
+  { id: 3, species: 'DOG', groupName: '中型犬', name: '柴犬', alias: '日本柴犬', popularity: '高' },
+  {
+    id: 4,
+    species: 'CAT',
+    groupName: '短毛猫',
+    name: '英国短毛猫',
+    alias: '英短',
+    popularity: '高',
+  },
+  {
+    id: 5,
+    species: 'CAT',
+    groupName: '短毛猫',
+    name: '美国短毛猫',
+    alias: '美短',
+    popularity: '高',
+  },
+  {
+    id: 6,
+    species: 'BIRD',
+    groupName: '小型鹦鹉',
+    name: '虎皮鹦鹉',
+    alias: '娇凤',
+    popularity: '高',
+  },
+  { id: 7, species: 'FISH', groupName: '淡水鱼', name: '金鱼', alias: '锦鲫', popularity: '高' },
+  {
+    id: 8,
+    species: 'RABBIT',
+    groupName: '小型兔',
+    name: '垂耳兔',
+    alias: '荷兰垂耳兔',
+    popularity: '高',
+  },
+  { id: 9, species: 'RODENT', groupName: '仓鼠', name: '仓鼠', alias: '金丝熊', popularity: '高' },
+  {
+    id: 10,
+    species: 'TURTLE',
+    groupName: '水龟',
+    name: '巴西龟',
+    alias: '红耳龟',
+    popularity: '高',
+  },
+  { id: 11, species: 'REPTILE', groupName: '蜥蜴', name: '鬃狮蜥', alias: '', popularity: '中' },
+  {
+    id: 12,
+    species: 'AMPHIBIAN',
+    groupName: '蛙类',
+    name: '角蛙',
+    alias: '南美角蛙',
+    popularity: '中',
+  },
+  {
+    id: 13,
+    species: 'EXOTIC',
+    groupName: '有袋类',
+    name: '蜜袋鼯',
+    alias: '小飞鼠',
+    popularity: '中',
+  },
+]
+
 /** ---- 宠物大厅（S07）：频道 / 信息流 / 订阅 mock ---- */
 
 interface MockChannelSubscription {
   userId: number
-  species: 'DOG' | 'CAT' | 'OTHER'
+  species: Species
   status: 'SUBSCRIBED' | 'UNSUBSCRIBED'
 }
 
 const channelSubscriptions: MockChannelSubscription[] = []
 
-const SPECIES_ORDER = ['DOG', 'CAT', 'OTHER'] as const
+const SPECIES_ORDER: readonly Species[] = [
+  'DOG',
+  'CAT',
+  'BIRD',
+  'FISH',
+  'RABBIT',
+  'RODENT',
+  'TURTLE',
+  'REPTILE',
+  'AMPHIBIAN',
+  'EXOTIC',
+]
 
-function channelName(species: string): string {
-  if (species === 'DOG') return '狗狗频道'
-  if (species === 'CAT') return '猫猫频道'
-  return '其他宠物频道'
+const SPECIES_CHANNEL_NAME: Record<Species, string> = {
+  DOG: '狗狗频道',
+  CAT: '猫猫频道',
+  BIRD: '鸟类频道',
+  FISH: '鱼类频道',
+  RABBIT: '兔兔频道',
+  RODENT: '鼠类频道',
+  TURTLE: '乌龟频道',
+  REPTILE: '爬宠频道',
+  AMPHIBIAN: '两栖频道',
+  EXOTIC: '异宠频道',
 }
 
-function isSpecies(value: string): value is 'DOG' | 'CAT' | 'OTHER' {
-  return SPECIES_ORDER.includes(value as 'DOG' | 'CAT' | 'OTHER')
+function channelName(species: Species): string {
+  return SPECIES_CHANNEL_NAME[species]
+}
+
+function isSpecies(value: string): value is Species {
+  return (SPECIES_ORDER as readonly string[]).includes(value)
 }
 
 /** 频道列表：固定推荐/关注 + 按种类派生；defaultVisible=名下宠物种类，subscribed=账号订阅态。 */
@@ -1151,6 +1256,13 @@ export const handlers = [
     )
     if (existing) existing.status = 'UNSUBSCRIBED'
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.get('/api/breeds', ({ request }) => {
+    const url = new URL(request.url)
+    const species = url.searchParams.get('species')
+    const list = species ? MOCK_BREEDS.filter((breed) => breed.species === species) : MOCK_BREEDS
+    return HttpResponse.json({ code: 0, message: 'ok', data: list })
   }),
 
   http.get('/api/walks', () => {

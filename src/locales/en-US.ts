@@ -119,7 +119,7 @@ export default {
     nickname: 'Nickname',
     avatar: 'Avatar',
     breed: 'Breed',
-    breedPlaceholder: 'e.g. Corgi / British Shorthair / Budgerigar',
+    breedPlaceholder: 'Select breed (optional)',
     age: 'Age',
     ageValuePlaceholder: 'e.g. 2',
     gender: 'Gender',

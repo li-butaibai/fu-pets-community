@@ -1,5 +1,6 @@
 export { uploadImage } from './common'
 export { petApi } from './pet'
+export { breedApi } from './breed'
 export { postApi } from './post'
 export { followApi } from './follow'
 export { hallApi } from './hall'

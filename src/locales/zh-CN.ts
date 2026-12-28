@@ -119,7 +119,7 @@ export default {
     nickname: '昵称',
     avatar: '头像',
     breed: '品种',
-    breedPlaceholder: '如 柯基 / 英短 / 虎皮鹦鹉',
+    breedPlaceholder: '请选择品种（选填）',
     age: '年龄',
     ageValuePlaceholder: '如 2',
     gender: '性别',

@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { adminApi } from '@/api/social/admin'
-import { PET_STATUS_LABEL, PET_STATUS_TAG, SPECIES_LABEL } from '@/constants/social'
+import { PET_STATUS_LABEL, PET_STATUS_TAG, SPECIES_LABEL, SPECIES_ORDER } from '@/constants/social'
 import type { AdminPetListParams, AdminPetVO, Species } from '@/api/types/social'
 
 const router = useRouter()
@@ -16,7 +16,7 @@ const region = ref('')
 const species = ref<Species | undefined>(undefined)
 const breed = ref('')
 
-const speciesOptions = (['DOG', 'CAT', 'OTHER'] as const).map((value) => ({
+const speciesOptions = SPECIES_ORDER.map((value) => ({
   value,
   label: SPECIES_LABEL[value],
 }))

@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { UploadRequestOptions } from 'element-plus'
 import { petApi } from '@/api/social/pet'
+import { breedApi } from '@/api/social/breed'
 import { uploadImage } from '@/api/social/common'
 import {
   SPECIES_LABEL,
+  SPECIES_ORDER,
   GENDER_LABEL,
   AGE_UNIT_LABEL,
   DEFAULT_PET_AVATAR_URL,
@@ -18,7 +20,7 @@ import {
   pickPreservedFields,
   type PetFormState,
 } from '@/utils/petForm'
-import type { PetPayload, Species, Gender, AgeUnit } from '@/api/types/social'
+import type { PetPayload, Species, Gender, AgeUnit, BreedVO } from '@/api/types/social'
 
 const route = useRoute()
 const router = useRouter()
@@ -51,7 +53,7 @@ const ageValueInput = computed({
   },
 })
 
-const speciesOptions = (['DOG', 'CAT', 'OTHER'] as Species[]).map((value) => ({
+const speciesOptions = SPECIES_ORDER.map((value) => ({
   value,
   label: SPECIES_LABEL[value],
 }))
@@ -63,6 +65,31 @@ const ageUnitOptions = (['YEAR', 'MONTH'] as AgeUnit[]).map((value) => ({
   value,
   label: AGE_UNIT_LABEL[value],
 }))
+
+const breedOptions = ref<BreedVO[]>([])
+const breedLoading = ref(false)
+
+async function loadBreeds(species: string): Promise<void> {
+  breedOptions.value = []
+  if (!species) return
+  breedLoading.value = true
+  try {
+    breedOptions.value = await breedApi.list(species)
+  } catch {
+    // http 层已提示
+  } finally {
+    breedLoading.value = false
+  }
+}
+
+function handleSpeciesChange(value: Species): void {
+  form.breed = ''
+  void loadBreeds(value)
+}
+
+function breedLabel(breed: BreedVO): string {
+  return breed.alias ? `${breed.name}（${breed.alias}）` : breed.name
+}
 
 onMounted(async () => {
   if (!isEdit.value) return
@@ -78,6 +105,7 @@ onMounted(async () => {
     form.gender = (pet.gender as Gender) ?? ''
     form.intro = pet.intro ?? ''
     preserved.value = pickPreservedFields(pet)
+    if (form.species) void loadBreeds(form.species)
   } catch {
     feedback.error(t('pet.loadFailed'))
   } finally {
@@ -149,6 +177,7 @@ function cancel(): void {
             v-model="form.species"
             data-test="pet-species"
             :placeholder="t('pet.pleaseSelect')"
+            @change="handleSpeciesChange"
           >
             <el-option
               v-for="option in speciesOptions"
@@ -183,7 +212,21 @@ function cancel(): void {
           </div>
         </el-form-item>
         <el-form-item :label="t('pet.breed')">
-          <el-input v-model="form.breed" :placeholder="t('pet.breedPlaceholder')" />
+          <el-select
+            v-model="form.breed"
+            data-test="pet-breed"
+            :placeholder="t('pet.breedPlaceholder')"
+            :loading="breedLoading"
+            clearable
+            filterable
+          >
+            <el-option
+              v-for="breed in breedOptions"
+              :key="breed.id"
+              :label="breedLabel(breed)"
+              :value="breed.name"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('pet.age')">
           <div class="pet-form__age-row">

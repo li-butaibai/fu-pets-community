@@ -13,6 +13,10 @@ async function pickOption(page: import('@playwright/test').Page, text: string): 
     .click()
 }
 
+async function pickBreedOption(page: import('@playwright/test').Page, text: string): Promise<void> {
+  await page.locator('.el-select-dropdown__item:visible').filter({ hasText: text }).first().click()
+}
+
 async function fillRequiredAndSave(
   page: import('@playwright/test').Page,
   species: string,
@@ -47,9 +51,28 @@ test('添加宠物：缺必填提示、填写保存后进入档案页', async ({
   await expect(page.getByText('请补充种类/昵称/头像')).toBeVisible()
 
   // 填全保存 → 进入档案页
-  await fillRequiredAndSave(page, '狗', '测试柯基')
+  await fillRequiredAndSave(page, '犬', '测试柯基')
   await expect(page).toHaveURL(/\/pets\/\d+$/)
   await expect(page.getByText('测试柯基')).toBeVisible()
+})
+
+test('建档：选种类后品种级联下拉可选，保存后档案展示品种', async ({ page }) => {
+  await goToMe(page)
+  await page.locator('[data-test="add-pet"]').click()
+  await expect(page).toHaveURL(/\/pets\/new$/)
+
+  // 种类选「犬」→ 品种下拉填充 DOG 品种
+  await page.locator('[data-test="pet-species"]').click()
+  await pickOption(page, '犬')
+  await page.locator('[data-test="pet-breed"]').click()
+  await pickBreedOption(page, '威尔士柯基犬')
+
+  await page.getByPlaceholder('给宠物起个名字').fill('柯基豆')
+  await page.getByRole('button', { name: '使用默认头像' }).click()
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+
+  await expect(page).toHaveURL(/\/pets\/\d+$/)
+  await expect(page.getByText('威尔士柯基犬')).toBeVisible()
 })
 
 test('档案页展示字段，编辑保存后生效', async ({ page }) => {

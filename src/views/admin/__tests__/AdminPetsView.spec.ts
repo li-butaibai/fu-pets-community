@@ -49,7 +49,7 @@ describe('AdminPetsView', () => {
 
     expect(adminApi.listPets).toHaveBeenCalled()
     expect(wrapper.text()).toContain('zwli / 13800000000')
-    expect(wrapper.text()).toContain('狗 · 柯基')
+    expect(wrapper.text()).toContain('犬 · 柯基')
     expect(wrapper.text()).toContain('广东省 深圳市 南山区')
     expect(wrapper.text()).toContain('正常')
     expect(wrapper.text()).toContain('已下架')

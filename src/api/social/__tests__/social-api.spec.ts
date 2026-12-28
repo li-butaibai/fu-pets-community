@@ -7,6 +7,7 @@ vi.mock('@/utils/http', () => ({
 
 import { request } from '@/utils/http'
 import { petApi } from '@/api/social/pet'
+import { breedApi } from '@/api/social/breed'
 import { postApi } from '@/api/social/post'
 import { followApi } from '@/api/social/follow'
 import { hallApi } from '@/api/social/hall'
@@ -282,5 +283,21 @@ describe('social api 模块骨架', () => {
     const [config] = vi.mocked(request).mock.calls[0]
     expect(config.url).toBe('/social/files')
     expect(config.method).toBe('post')
+  })
+
+  it('breedApi.list 映射 /breeds，带 species 透传、无 species 不带参数', () => {
+    breedApi.list('DOG')
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/breeds',
+      method: 'get',
+      params: { species: 'DOG' },
+    })
+
+    breedApi.list()
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/breeds',
+      method: 'get',
+      params: undefined,
+    })
   })
 })
