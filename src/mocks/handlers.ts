@@ -52,6 +52,12 @@ function resolveUserId(authorization: string | null): number {
   return resolveProfile(authorization).id
 }
 
+/** 用户 id → 用户名/手机号（后台列表主人/发起人展示与检索匹配用）。 */
+const USERS: Record<number, { username: string; phone: string }> = {
+  1: { username: 'admin', phone: '13800000000' },
+  2: { username: 'user', phone: '13900000000' },
+}
+
 const REGIONS: Array<{ code: string; name: string; parentCode: string | null }> = [
   { code: '110000', name: '北京市', parentCode: null },
   { code: '440000', name: '广东省', parentCode: null },
@@ -1388,5 +1394,138 @@ export const handlers = [
     }
     void userId
     return HttpResponse.json({ code: 0, message: 'ok', data: { id: 1 } })
+  }),
+
+  http.get('/api/users/:id', ({ params }) => {
+    const id = Number(params.id)
+    const user = USERS[id]
+    if (!user) {
+      return HttpResponse.json({ code: 10003, message: '用户不存在', data: null }, { status: 404 })
+    }
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: {
+        id,
+        username: user.username,
+        nickname: id === 1 ? '管理员' : '普通用户',
+        phone: user.phone,
+        provinceCode: '',
+        provinceName: '',
+        cityCode: '',
+        cityName: '',
+        districtCode: '',
+        districtName: '',
+        roles: [],
+        status: 'ENABLED',
+        createdAt: '2026-01-01T00:00:00',
+        updatedAt: '2026-01-01T00:00:00',
+      },
+    })
+  }),
+
+  http.get('/api/admin/pets', ({ request }) => {
+    const profile = resolveProfile(request.headers.get('Authorization'))
+    if (!profile.permissions.includes('admin:pet:read')) {
+      return HttpResponse.json({ code: 70001, message: '无访问权限', data: null }, { status: 403 })
+    }
+    const url = new URL(request.url)
+    const ownerKeyword = url.searchParams.get('ownerKeyword')?.trim()
+    const region = url.searchParams.get('region')?.trim()
+    const species = url.searchParams.get('species')
+    const breed = url.searchParams.get('breed')?.trim()
+
+    let ownerIds: Set<number> | null = null
+    if (ownerKeyword) {
+      const matched = Object.entries(USERS).filter(
+        ([, u]) => u.username === ownerKeyword || u.phone === ownerKeyword,
+      )
+      if (matched.length === 0) return HttpResponse.json({ code: 0, message: 'ok', data: [] })
+      ownerIds = new Set(matched.map(([id]) => Number(id)))
+    }
+
+    const data = pets
+      .filter((pet) => pet.status !== 'DELETED')
+      .filter((pet) => ownerIds == null || ownerIds.has(petOwners[pet.id]))
+      .filter((pet) => !species || pet.species === species)
+      .filter((pet) => !breed || (pet.breed ?? '').toLowerCase().includes(breed.toLowerCase()))
+      .filter((pet) => !region || (pet.city ?? '').toLowerCase().includes(region.toLowerCase()))
+      .map((pet) => {
+        const ownerId = petOwners[pet.id]
+        const owner = USERS[ownerId]
+        return { ...pet, ownerId, ownerUsername: owner?.username, ownerPhone: owner?.phone }
+      })
+    return HttpResponse.json({ code: 0, message: 'ok', data })
+  }),
+
+  http.get('/api/admin/walks', ({ request }) => {
+    const profile = resolveProfile(request.headers.get('Authorization'))
+    if (!profile.permissions.includes('admin:walk:read')) {
+      return HttpResponse.json({ code: 70001, message: '无访问权限', data: null }, { status: 403 })
+    }
+    const url = new URL(request.url)
+    const keyword = url.searchParams.get('keyword')?.trim()
+    const region = url.searchParams.get('region')?.trim()
+    const initiator = url.searchParams.get('initiator')?.trim()
+    const status = url.searchParams.get('status')
+    const from = url.searchParams.get('from')
+    const to = url.searchParams.get('to')
+
+    const petIdsByKeyword = (raw: string | undefined): Set<number> | null => {
+      if (!raw) return null
+      const matchedOwnerIds = new Set(
+        Object.entries(USERS)
+          .filter(([, u]) => u.username === raw || u.phone === raw)
+          .map(([id]) => Number(id)),
+      )
+      return new Set(
+        Object.entries(petOwners)
+          .filter(([, ownerId]) => matchedOwnerIds.has(ownerId))
+          .map(([petId]) => Number(petId)),
+      )
+    }
+    const keywordPetIds = petIdsByKeyword(keyword)
+    if (keyword && keywordPetIds?.size === 0) {
+      return HttpResponse.json({ code: 0, message: 'ok', data: [] })
+    }
+    const initiatorPetIds = petIdsByKeyword(initiator)
+
+    const data = walks
+      .filter((walk) => {
+        if (keywordPetIds == null) return true
+        if (keywordPetIds.has(walk.initiatorPetId)) return true
+        return walk.signups.some((s) => s.status !== 'WITHDRAWN' && keywordPetIds.has(s.petId))
+      })
+      .filter((walk) => initiatorPetIds == null || initiatorPetIds.has(walk.initiatorPetId))
+      .filter((walk) => !status || walk.status === status)
+      .filter((walk) => {
+        if (!region) return true
+        const needle = region.toLowerCase()
+        return (
+          (walk.city ?? '').toLowerCase().includes(needle) ||
+          (walk.district ?? '').toLowerCase().includes(needle)
+        )
+      })
+      .filter((walk) => {
+        const dt = new Date(walk.dateTime).getTime()
+        if (from && dt < new Date(from).getTime()) return false
+        if (to && dt > new Date(to).getTime()) return false
+        return true
+      })
+      .map((walk) => ({
+        id: walk.id,
+        initiatorPetId: walk.initiatorPetId,
+        initiatorOwnerId: petOwners[walk.initiatorPetId] ?? null,
+        dateTime: walk.dateTime,
+        city: walk.city,
+        district: walk.district,
+        location: walk.location,
+        note: walk.note,
+        maxPets: walk.maxPets,
+        status: walk.status,
+        createdAt: walk.createdAt,
+        updatedAt: walk.updatedAt,
+      }))
+    return HttpResponse.json({ code: 0, message: 'ok', data })
   }),
 ]

@@ -250,11 +250,28 @@ export interface ReportResolvePayload {
 }
 
 export interface AdminPetVO extends PetVO {
+  ownerId?: number
   ownerUsername?: string
   ownerPhone?: string
 }
 
+/** 后端 WalkAdminView：约遛事实 + 发起人归属账号 id（无 username/phone，前端经 userApi 补）。 */
 export interface AdminWalkVO extends WalkVO {
-  initiatorUsername?: string
-  initiatorPhone?: string
+  initiatorOwnerId?: number
+}
+
+export interface AdminPetListParams {
+  ownerKeyword?: string
+  region?: string
+  species?: Species
+  breed?: string
+}
+
+export interface AdminWalkListParams {
+  keyword?: string
+  region?: string
+  initiator?: string
+  status?: WalkStatus
+  from?: string
+  to?: string
 }

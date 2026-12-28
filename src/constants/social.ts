@@ -2,6 +2,7 @@ import type {
   AgeUnit,
   Gender,
   NotificationType,
+  PetStatus,
   ReportTargetType,
   Species,
   WalkSignupStatus,
@@ -43,6 +44,20 @@ export const WALK_STATUS_LABEL: Record<WalkStatus, string> = {
   NO_SHOW: '已爽约',
   CANCELLED: '已取消',
   EXPIRED: '已过期',
+}
+
+/** 宠物状态展示文案（后台管理列表）。 */
+export const PET_STATUS_LABEL: Record<PetStatus, string> = {
+  NORMAL: '正常',
+  OFFLINE: '已下架',
+  DELETED: '已删除',
+}
+
+/** 宠物状态 → el-tag 类型。 */
+export const PET_STATUS_TAG: Record<PetStatus, 'success' | 'danger' | 'info'> = {
+  NORMAL: 'success',
+  OFFLINE: 'danger',
+  DELETED: 'info',
 }
 
 /** 约遛状态 → el-tag 类型。 */

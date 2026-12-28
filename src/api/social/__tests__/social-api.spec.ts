@@ -252,6 +252,28 @@ describe('social api 模块骨架', () => {
     )
   })
 
+  it('adminApi.listPets/listWalks 透传筛选参数', () => {
+    adminApi.listPets({ ownerKeyword: 'zwli', region: '深圳', species: 'DOG', breed: '柯基' })
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/admin/pets',
+      method: 'get',
+      params: { ownerKeyword: 'zwli', region: '深圳', species: 'DOG', breed: '柯基' },
+    })
+
+    adminApi.listWalks({
+      keyword: 'zwli',
+      region: '深圳',
+      status: 'RECRUITING',
+      from: 'a',
+      to: 'b',
+    })
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/admin/walks',
+      method: 'get',
+      params: { keyword: 'zwli', region: '深圳', status: 'RECRUITING', from: 'a', to: 'b' },
+    })
+  })
+
   it('uploadImage 以 multipart POST 到 /social/files', () => {
     const file = new File(['x'], 'a.png', { type: 'image/png' })
     uploadImage(file)
