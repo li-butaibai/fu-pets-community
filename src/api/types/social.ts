@@ -134,10 +134,16 @@ export interface FollowResult {
   updatedAt?: string
 }
 
+/** 频道类型：推荐 / 关注为系统固定，SPECIES 为按种类派生的类型频道。 */
+export type ChannelType = 'RECOMMEND' | 'FOLLOW' | 'SPECIES'
+
+/** 后端 ChannelResponse 对齐（GET /api/channels）。固定频道 species=null；类型频道带 species。 */
 export interface ChannelVO {
-  species: Species
-  name?: string
-  subscribed?: boolean
+  type: ChannelType
+  species: Species | null
+  name: string
+  defaultVisible: boolean
+  subscribed: boolean
 }
 
 export interface WalkVO {

@@ -333,6 +333,18 @@ let posts: MockPost[] = [
     createdAt: '2026-12-28T08:00:00.000Z',
     updatedAt: '2026-12-28T08:00:00.000Z',
   },
+  {
+    id: 6,
+    authorPetId: 1,
+    text: '旺财最爱去公园散步',
+    photos: [],
+    visibility: 'PUBLIC',
+    status: 'NORMAL',
+    likeCount: 6,
+    likedPetIds: [],
+    createdAt: '2026-12-28T09:00:00.000Z',
+    updatedAt: '2026-12-28T09:00:00.000Z',
+  },
 ]
 
 let comments: MockComment[] = []
@@ -368,6 +380,63 @@ function toCommentVO(comment: MockComment) {
     content: comment.content,
     createdAt: comment.createdAt,
   }
+}
+
+/** ---- 宠物大厅（S07）：频道 / 信息流 / 订阅 mock ---- */
+
+interface MockChannelSubscription {
+  userId: number
+  species: 'DOG' | 'CAT' | 'OTHER'
+  status: 'SUBSCRIBED' | 'UNSUBSCRIBED'
+}
+
+const channelSubscriptions: MockChannelSubscription[] = []
+
+const SPECIES_ORDER = ['DOG', 'CAT', 'OTHER'] as const
+
+function channelName(species: string): string {
+  if (species === 'DOG') return '狗狗频道'
+  if (species === 'CAT') return '猫猫频道'
+  return '其他宠物频道'
+}
+
+function isSpecies(value: string): value is 'DOG' | 'CAT' | 'OTHER' {
+  return SPECIES_ORDER.includes(value as 'DOG' | 'CAT' | 'OTHER')
+}
+
+/** 频道列表：固定推荐/关注 + 按种类派生；defaultVisible=名下宠物种类，subscribed=账号订阅态。 */
+function toChannelList(userId: number) {
+  const ownedSpecies = new Set(
+    pets.filter((pet) => petOwners[pet.id] === userId).map((pet) => pet.species),
+  )
+  const subscribedSpecies = new Set(
+    channelSubscriptions
+      .filter((sub) => sub.userId === userId && sub.status === 'SUBSCRIBED')
+      .map((sub) => sub.species),
+  )
+  return [
+    { type: 'RECOMMEND', species: null, name: '推荐', defaultVisible: true, subscribed: false },
+    { type: 'FOLLOW', species: null, name: '关注', defaultVisible: true, subscribed: false },
+    ...SPECIES_ORDER.map((species) => ({
+      type: 'SPECIES',
+      species,
+      name: channelName(species),
+      defaultVisible: ownedSpecies.has(species),
+      subscribed: subscribedSpecies.has(species),
+    })),
+  ]
+}
+
+function toFeedPosts(authorPetIds: number[], visibilities: MockPost['visibility'][]) {
+  return posts
+    .filter(
+      (post) =>
+        post.status === 'NORMAL' &&
+        visibilities.includes(post.visibility) &&
+        authorPetIds.includes(post.authorPetId),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(toPostDetail)
 }
 
 export const handlers = [
@@ -851,6 +920,66 @@ export const handlers = [
   http.delete('/api/comments/:id', ({ params }) => {
     const id = Number(params.id)
     comments = comments.filter((c) => c.id !== id && c.parentId !== id)
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.get('/api/channels', ({ request }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    return HttpResponse.json({ code: 0, message: 'ok', data: toChannelList(userId) })
+  }),
+
+  http.get('/api/feed/follow', ({ request }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const url = new URL(request.url)
+    const petId = Number(url.searchParams.get('petId'))
+    if (Number.isNaN(petId) || petOwners[petId] !== userId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    const followingIds = follows
+      .filter((f) => f.followerPetId === petId && f.status === 'FOLLOWING')
+      .map((f) => f.followingPetId)
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: toFeedPosts(followingIds, ['PUBLIC', 'FOLLOWERS']),
+    })
+  }),
+
+  http.get('/api/feed/channel/:species', ({ params }) => {
+    const species = String(params.species).toUpperCase()
+    if (!isSpecies(species)) {
+      return HttpResponse.json({ code: 10004, message: '参数错误', data: null }, { status: 400 })
+    }
+    const petIds = pets
+      .filter((pet) => pet.species === species && pet.status === 'NORMAL')
+      .map((pet) => pet.id)
+    return HttpResponse.json({ code: 0, message: 'ok', data: toFeedPosts(petIds, ['PUBLIC']) })
+  }),
+
+  http.post('/api/channel-subscriptions/:species', ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const species = String(params.species).toUpperCase()
+    if (!isSpecies(species)) {
+      return HttpResponse.json({ code: 10004, message: '参数错误', data: null }, { status: 400 })
+    }
+    const existing = channelSubscriptions.find(
+      (sub) => sub.userId === userId && sub.species === species,
+    )
+    if (existing) existing.status = 'SUBSCRIBED'
+    else channelSubscriptions.push({ userId, species, status: 'SUBSCRIBED' })
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.delete('/api/channel-subscriptions/:species', ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const species = String(params.species).toUpperCase()
+    if (!isSpecies(species)) {
+      return HttpResponse.json({ code: 10004, message: '参数错误', data: null }, { status: 400 })
+    }
+    const existing = channelSubscriptions.find(
+      (sub) => sub.userId === userId && sub.species === species,
+    )
+    if (existing) existing.status = 'UNSUBSCRIBED'
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
 ]

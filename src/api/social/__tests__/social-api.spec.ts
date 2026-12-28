@@ -121,15 +121,28 @@ describe('social api 模块骨架', () => {
     expect(request).toHaveBeenLastCalledWith({ url: '/follow-requests/11/reject', method: 'post' })
   })
 
-  it('hallApi 映射频道/信息流/订阅端点', () => {
+  it('hallApi 映射频道/信息流/订阅端点（feedFollow 携带 petId）', () => {
     hallApi.channels()
     expect(request).toHaveBeenLastCalledWith({ url: '/channels', method: 'get' })
 
-    hallApi.feedRecommend()
-    expect(request).toHaveBeenLastCalledWith({ url: '/feed/recommend', method: 'get' })
+    hallApi.feedFollow(1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/feed/follow',
+      method: 'get',
+      params: { petId: 1 },
+    })
+
+    hallApi.feedByChannel('DOG')
+    expect(request).toHaveBeenLastCalledWith({ url: '/feed/channel/DOG', method: 'get' })
 
     hallApi.subscribe('CAT')
     expect(request).toHaveBeenLastCalledWith({ url: '/channel-subscriptions/CAT', method: 'post' })
+
+    hallApi.unsubscribe('CAT')
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/channel-subscriptions/CAT',
+      method: 'delete',
+    })
   })
 
   it('walkApi 映射报名/签到/确认端点', () => {
