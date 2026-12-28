@@ -109,7 +109,10 @@ async function load(): Promise<void> {
 }
 
 async function handleLike(): Promise<void> {
-  if (!currentPet.value) return
+  if (!currentPet.value) {
+    feedback.warning(t('follow.noCurrentPet'))
+    return
+  }
   try {
     const result = await postApi.like(postId.value, currentPet.value.id)
     liked.value = result.liked
@@ -120,7 +123,10 @@ async function handleLike(): Promise<void> {
 }
 
 async function handleComment(): Promise<void> {
-  if (!currentPet.value) return
+  if (!currentPet.value) {
+    feedback.warning(t('follow.noCurrentPet'))
+    return
+  }
   const content = commentText.value.trim()
   if (!content) return
   if (validateComment(content)) {
@@ -145,7 +151,10 @@ function toggleReply(commentId: number): void {
 }
 
 async function handleReply(parent: PostCommentVO): Promise<void> {
-  if (!currentPet.value) return
+  if (!currentPet.value) {
+    feedback.warning(t('follow.noCurrentPet'))
+    return
+  }
   const content = replyText.value.trim()
   if (!content) return
   if (validateComment(content)) {

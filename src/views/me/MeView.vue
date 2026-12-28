@@ -101,7 +101,6 @@ function goFollowers(): void {
     </el-card>
     <div class="page__section">{{ t('pet.myPets') }}</div>
     <el-skeleton v-if="loading" :rows="2" animated />
-    <el-empty v-else-if="pets.length === 0" :description="t('pet.noPets')" />
     <div v-else class="pet-grid">
       <PetCard
         v-for="pet in pets"

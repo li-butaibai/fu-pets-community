@@ -127,7 +127,7 @@ function handleLogout(): void {
               <el-menu-item
                 v-for="child in item.children"
                 :key="child.path"
-                :index="resolvePath(item.path, child.path)"
+                :index="resolvePath('/', item.path + '/' + child.path)"
               >
                 <AppIcon v-if="child.meta?.icon" :name="child.meta.icon" />
                 <span>{{ t(child.meta?.title ?? '') }}</span>
@@ -163,7 +163,7 @@ function handleLogout(): void {
                 <el-menu-item
                   v-for="child in item.children"
                   :key="child.path"
-                  :index="resolvePath(item.path, child.path)"
+                  :index="resolvePath('/', item.path + '/' + child.path)"
                 >
                   <AppIcon v-if="child.meta?.icon" :name="child.meta.icon" />
                   <span>{{ t(child.meta?.title ?? '') }}</span>
