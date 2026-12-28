@@ -150,15 +150,30 @@ export interface ChannelVO {
 
 export interface WalkVO {
   id: number
-  initiatorPet: PetSummary
+  initiatorPetId: number
   dateTime?: string
   city?: string
   district?: string
   location?: string
   note?: string
   maxPets?: number
-  signedCount?: number
   status: WalkStatus
+  signupCount: number
+  createdAt?: string
+  updatedAt?: string
+  /** 详情视图才填充；列表/命令视图为 null。 */
+  signups?: WalkSignupVO[] | null
+  messages?: WalkMessageVO[] | null
+  checkedInPetIds?: number[] | null
+}
+
+export type WalkSignupStatus = 'SIGNED' | 'CONFIRMED' | 'WITHDRAWN'
+
+export interface WalkSignupVO {
+  id: number
+  petId: number
+  status: WalkSignupStatus
+  createdAt?: string
 }
 
 export interface WalkPayload {
@@ -173,13 +188,13 @@ export interface WalkPayload {
 
 export interface WalkMessageVO {
   id: number
-  invitationId?: number
-  pet: PetSummary
+  petId: number
   content: string
   createdAt?: string
 }
 
 export interface WalkMessagePayload {
+  petId: number
   content: string
 }
 

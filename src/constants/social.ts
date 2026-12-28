@@ -1,4 +1,11 @@
-import type { AgeUnit, Gender, NotificationType, Species, WalkStatus } from '@/api/types/social'
+import type {
+  AgeUnit,
+  Gender,
+  NotificationType,
+  Species,
+  WalkSignupStatus,
+  WalkStatus,
+} from '@/api/types/social'
 
 /** 种类展示文案（骨架，后续接 i18n 时迁移到语言包）。 */
 export const SPECIES_LABEL: Record<Species, string> = {
@@ -49,6 +56,13 @@ export const WALK_STATUS_TAG: Record<
   NO_SHOW: 'warning',
   CANCELLED: 'danger',
   EXPIRED: 'info',
+}
+
+/** 约遛报名状态文案。 */
+export const WALK_SIGNUP_STATUS_LABEL: Record<WalkSignupStatus, string> = {
+  SIGNED: '已报名',
+  CONFIRMED: '已确认',
+  WITHDRAWN: '已撤回',
 }
 
 /** 通知类型文案（后端不返回触发者昵称，前端按类型展示）。 */

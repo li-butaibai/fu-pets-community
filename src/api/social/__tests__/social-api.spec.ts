@@ -148,15 +148,61 @@ describe('social api 模块骨架', () => {
     })
   })
 
-  it('walkApi 映射报名/签到/确认端点', () => {
-    walkApi.signup(9)
-    expect(request).toHaveBeenLastCalledWith({ url: '/walks/9/signups', method: 'post' })
+  it('walkApi 映射发起/列表/详情/报名/确认/撤回/签到/取消/留言端点（含 petId）', () => {
+    walkApi.create({
+      petId: 1,
+      dateTime: '2026-12-28T15:00:00',
+      city: '深圳市',
+      district: '南山区',
+      location: '深圳湾公园',
+    })
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/walks',
+      method: 'post',
+      data: {
+        petId: 1,
+        dateTime: '2026-12-28T15:00:00',
+        city: '深圳市',
+        district: '南山区',
+        location: '深圳湾公园',
+      },
+    })
+
+    walkApi.list()
+    expect(request).toHaveBeenLastCalledWith({ url: '/walks', method: 'get' })
+
+    walkApi.get(9)
+    expect(request).toHaveBeenLastCalledWith({ url: '/walks/9', method: 'get' })
+
+    walkApi.signup(9, 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/walks/9/signups',
+      method: 'post',
+      data: { petId: 1 },
+    })
 
     walkApi.confirmSignup(9, 2)
     expect(request).toHaveBeenLastCalledWith({ url: '/walks/9/signups/2/confirm', method: 'post' })
 
-    walkApi.checkin(9)
-    expect(request).toHaveBeenLastCalledWith({ url: '/walks/9/checkin', method: 'post' })
+    walkApi.withdrawSignup(9, 2)
+    expect(request).toHaveBeenLastCalledWith({ url: '/walks/9/signups/2', method: 'delete' })
+
+    walkApi.checkin(9, 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/walks/9/checkin',
+      method: 'post',
+      data: { petId: 1 },
+    })
+
+    walkApi.cancel(9)
+    expect(request).toHaveBeenLastCalledWith({ url: '/walks/9/cancel', method: 'post' })
+
+    walkApi.message(9, { petId: 1, content: 'hi' })
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/walks/9/messages',
+      method: 'post',
+      data: { petId: 1, content: 'hi' },
+    })
   })
 
   it('moderationApi 映射举报/拉黑端点', () => {

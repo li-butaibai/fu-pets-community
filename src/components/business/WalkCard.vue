@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { WalkVO } from '@/api/types/social'
+import type { PetSummary, WalkVO } from '@/api/types/social'
 import { WALK_STATUS_LABEL, WALK_STATUS_TAG } from '@/constants/social'
+import { formatDate } from '@/utils/format'
 
-const props = defineProps<{ walk: WalkVO }>()
+const props = defineProps<{ walk: WalkVO; initiatorPet: PetSummary }>()
 
 const emit = defineEmits<{
   (e: 'signup'): void
@@ -13,18 +14,24 @@ const emit = defineEmits<{
 
 const statusLabel = computed(() => WALK_STATUS_LABEL[props.walk.status] ?? props.walk.status)
 const statusTag = computed(() => WALK_STATUS_TAG[props.walk.status] ?? 'info')
-const title = computed(() => props.walk.location ?? props.walk.note ?? '约遛邀约')
+const title = computed(() => props.walk.note || props.walk.location || '约遛邀约')
+const timeText = computed(() =>
+  props.walk.dateTime ? formatDate(props.walk.dateTime, 'YYYY-MM-DD HH:mm') : '',
+)
 </script>
 
 <template>
-  <div class="walk-card">
+  <div class="walk-card" data-test="walk-card">
     <div class="walk-card__row">
       <span class="walk-card__title">{{ title }}</span>
       <el-tag :type="statusTag" size="small">{{ statusLabel }}</el-tag>
     </div>
     <div class="walk-card__meta">
-      🐶 发起：{{ walk.initiatorPet.nickname }}（{{ walk.initiatorPet.breed }}） ·
-      {{ walk.dateTime }} · 已报 {{ walk.signedCount ?? 0 }} / 上限 {{ walk.maxPets ?? 0 }}
+      🐶 发起：{{ initiatorPet.nickname
+      }}<template v-if="initiatorPet.breed">（{{ initiatorPet.breed }}）</template>
+      <template v-if="timeText"> · {{ timeText }}</template>
+      <template v-if="walk.location"> · {{ walk.location }}</template>
+      · 已报 {{ walk.signupCount ?? 0 }} / 上限 {{ walk.maxPets ?? 0 }}
     </div>
     <div class="walk-card__row walk-card__actions">
       <el-button

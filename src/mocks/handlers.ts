@@ -439,6 +439,156 @@ function toFeedPosts(authorPetIds: number[], visibilities: MockPost['visibility'
     .map(toPostDetail)
 }
 
+/** ---- 约遛（S09）：邀约 / 报名 / 留言 mock（等价真实后端 walk 子域，供 E2E 自包含） ---- */
+
+interface MockWalkSignup {
+  id: number
+  petId: number
+  status: 'SIGNED' | 'CONFIRMED' | 'WITHDRAWN'
+  createdAt: string
+}
+
+interface MockWalkMessage {
+  id: number
+  petId: number
+  content: string
+  createdAt: string
+}
+
+interface MockWalk {
+  id: number
+  initiatorPetId: number
+  dateTime: string
+  city: string
+  district: string
+  location: string
+  note?: string
+  maxPets: number
+  status: string
+  signups: MockWalkSignup[]
+  messages: MockWalkMessage[]
+  checkedInPetIds: number[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** 种子：walk 1 招募中（旺财 id=1/admin）；walk 2 组局成功（球球 id=3/user，window 外）；walk 3 已过期。 */
+const walks: MockWalk[] = [
+  {
+    id: 1,
+    initiatorPetId: 1,
+    dateTime: '2099-01-01T15:00:00',
+    city: '深圳市',
+    district: '南山区',
+    location: '深圳湾公园',
+    note: '周末公园遛狗局',
+    maxPets: 5,
+    status: 'RECRUITING',
+    signups: [],
+    messages: [],
+    checkedInPetIds: [],
+    createdAt: '2026-12-28T08:00:00',
+    updatedAt: '2026-12-28T08:00:00',
+  },
+  {
+    id: 2,
+    initiatorPetId: 3,
+    dateTime: '2099-01-01T15:00:00',
+    city: '深圳市',
+    district: '南山区',
+    location: '莲花山',
+    note: '晨跑遛狗 · 工作日',
+    maxPets: 5,
+    status: 'SUCCESS',
+    signups: [{ id: 20, petId: 1, status: 'CONFIRMED', createdAt: '2026-12-28T08:30:00' }],
+    messages: [],
+    checkedInPetIds: [],
+    createdAt: '2026-12-28T07:00:00',
+    updatedAt: '2026-12-28T08:30:00',
+  },
+  {
+    id: 3,
+    initiatorPetId: 1,
+    dateTime: '2026-01-01T15:00:00',
+    city: '深圳市',
+    district: '南山区',
+    location: '人才公园',
+    note: '夜跑遛狗局',
+    maxPets: 5,
+    status: 'EXPIRED',
+    signups: [],
+    messages: [],
+    checkedInPetIds: [],
+    createdAt: '2025-12-28T08:00:00',
+    updatedAt: '2026-01-01T15:00:00',
+  },
+]
+
+function nextWalkId(): number {
+  return walks.reduce((max, walk) => Math.max(max, walk.id), 0) + 1
+}
+
+function nextWalkSignupId(): number {
+  return (
+    walks.reduce(
+      (max, walk) => walk.signups.reduce((m, signup) => Math.max(m, signup.id), max),
+      0,
+    ) + 1
+  )
+}
+
+function nextWalkMessageId(): number {
+  return (
+    walks.reduce(
+      (max, walk) => walk.messages.reduce((m, message) => Math.max(m, message.id), max),
+      0,
+    ) + 1
+  )
+}
+
+function activeSignupCount(walk: MockWalk): number {
+  return walk.signups.filter((signup) => signup.status !== 'WITHDRAWN').length
+}
+
+function toWalkSummary(walk: MockWalk) {
+  return {
+    id: walk.id,
+    initiatorPetId: walk.initiatorPetId,
+    dateTime: walk.dateTime,
+    city: walk.city,
+    district: walk.district,
+    location: walk.location,
+    note: walk.note,
+    maxPets: walk.maxPets,
+    status: walk.status,
+    signupCount: activeSignupCount(walk),
+    createdAt: walk.createdAt,
+    updatedAt: walk.updatedAt,
+    signups: null,
+    messages: null,
+    checkedInPetIds: null,
+  }
+}
+
+function toWalkDetail(walk: MockWalk) {
+  return {
+    ...toWalkSummary(walk),
+    signups: walk.signups.map((signup) => ({
+      id: signup.id,
+      petId: signup.petId,
+      status: signup.status,
+      createdAt: signup.createdAt,
+    })),
+    messages: walk.messages.map((message) => ({
+      id: message.id,
+      petId: message.petId,
+      content: message.content,
+      createdAt: message.createdAt,
+    })),
+    checkedInPetIds: walk.checkedInPetIds,
+  }
+}
+
 export const handlers = [
   http.post('/api/auth/login', async ({ request }) => {
     const body = (await request.json()) as { username?: string; password?: string }
@@ -995,5 +1145,248 @@ export const handlers = [
     )
     if (existing) existing.status = 'UNSUBSCRIBED'
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.get('/api/walks', () => {
+    const list = walks.filter((walk) => walk.status !== 'OFFLINE').map(toWalkSummary)
+    return HttpResponse.json({ code: 0, message: 'ok', data: list })
+  }),
+
+  http.post('/api/walks', async ({ request }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const body = (await request.json()) as {
+      petId?: number
+      dateTime?: string
+      city?: string
+      district?: string
+      location?: string
+      note?: string
+      maxPets?: number
+    }
+    const pet = pets.find((p) => p.id === body.petId)
+    if (body.petId == null || !pet || petOwners[body.petId] !== userId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    if (pet.species !== 'DOG') {
+      return HttpResponse.json({ code: 50001, message: '约遛仅限狗', data: null }, { status: 400 })
+    }
+    if (!body.dateTime || !body.city?.trim() || !body.district?.trim() || !body.location?.trim()) {
+      return HttpResponse.json(
+        { code: 50008, message: '请填写日期时段与地点', data: null },
+        { status: 400 },
+      )
+    }
+    if (body.maxPets != null && body.maxPets > 100) {
+      return HttpResponse.json(
+        { code: 50002, message: '上限最多 100', data: null },
+        { status: 400 },
+      )
+    }
+    const now = new Date().toISOString()
+    const walk: MockWalk = {
+      id: nextWalkId(),
+      initiatorPetId: body.petId,
+      dateTime: body.dateTime,
+      city: body.city.trim(),
+      district: body.district.trim(),
+      location: body.location.trim(),
+      note: body.note?.trim() || undefined,
+      maxPets: body.maxPets ?? 2,
+      status: 'RECRUITING',
+      signups: [],
+      messages: [],
+      checkedInPetIds: [],
+      createdAt: now,
+      updatedAt: now,
+    }
+    walks.unshift(walk)
+    return HttpResponse.json({ code: 0, message: 'ok', data: toWalkSummary(walk) })
+  }),
+
+  http.get('/api/walks/:id', ({ params }) => {
+    const walk = walks.find((w) => w.id === Number(params.id))
+    if (!walk) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: toWalkDetail(walk) })
+  }),
+
+  http.post('/api/walks/:id/signups', async ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const { petId } = (await request.json()) as { petId?: number }
+    const walk = walks.find((w) => w.id === Number(params.id))
+    if (!walk) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (petId == null || petOwners[petId] !== userId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    if (walk.status !== 'RECRUITING' && walk.status !== 'PENDING_CONFIRM') {
+      return HttpResponse.json(
+        { code: 50005, message: '当前状态不可操作', data: null },
+        { status: 409 },
+      )
+    }
+    const existing = walk.signups.find((s) => s.petId === petId && s.status !== 'WITHDRAWN')
+    if (existing) {
+      return HttpResponse.json({
+        code: 0,
+        message: 'ok',
+        data: { id: existing.id, petId, status: existing.status, createdAt: existing.createdAt },
+      })
+    }
+    if (activeSignupCount(walk) >= walk.maxPets) {
+      return HttpResponse.json(
+        { code: 50003, message: '该邀约已满员', data: null },
+        { status: 409 },
+      )
+    }
+    const signup: MockWalkSignup = {
+      id: nextWalkSignupId(),
+      petId,
+      status: 'SIGNED',
+      createdAt: new Date().toISOString(),
+    }
+    walk.signups.push(signup)
+    walk.status = 'PENDING_CONFIRM'
+    walk.updatedAt = new Date().toISOString()
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: { id: signup.id, petId, status: signup.status, createdAt: signup.createdAt },
+    })
+  }),
+
+  http.post('/api/walks/:id/signups/:signupId/confirm', ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const walk = walks.find((w) => w.id === Number(params.id))
+    if (!walk) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (petOwners[walk.initiatorPetId] !== userId) {
+      return HttpResponse.json(
+        { code: 50006, message: '仅发起人可操作', data: null },
+        { status: 403 },
+      )
+    }
+    const signup = walk.signups.find((s) => s.id === Number(params.signupId))
+    if (!signup) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    signup.status = 'CONFIRMED'
+    walk.status = 'SUCCESS'
+    walk.updatedAt = new Date().toISOString()
+    return HttpResponse.json({ code: 0, message: 'ok', data: toWalkSummary(walk) })
+  }),
+
+  http.delete('/api/walks/:id/signups/:signupId', ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const walk = walks.find((w) => w.id === Number(params.id))
+    if (!walk) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    const signup = walk.signups.find((s) => s.id === Number(params.signupId))
+    if (!signup || petOwners[signup.petId] !== userId) {
+      return HttpResponse.json(
+        { code: 50007, message: '仅参与者可操作', data: null },
+        { status: 403 },
+      )
+    }
+    signup.status = 'WITHDRAWN'
+    if (walk.status === 'SUCCESS' || activeSignupCount(walk) === 0) walk.status = 'RECRUITING'
+    walk.updatedAt = new Date().toISOString()
+    return HttpResponse.json({ code: 0, message: 'ok', data: toWalkSummary(walk) })
+  }),
+
+  http.post('/api/walks/:id/checkin', async ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const { petId } = (await request.json()) as { petId?: number }
+    const walk = walks.find((w) => w.id === Number(params.id))
+    if (!walk) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (petId == null || petOwners[petId] !== userId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    const isInitiator = walk.initiatorPetId === petId
+    const isConfirmed = walk.signups.some((s) => s.petId === petId && s.status === 'CONFIRMED')
+    if (!isInitiator && !isConfirmed) {
+      return HttpResponse.json(
+        { code: 50007, message: '仅参与者可操作', data: null },
+        { status: 403 },
+      )
+    }
+    if (!walk.checkedInPetIds.includes(petId)) walk.checkedInPetIds.push(petId)
+    const allChecked =
+      walk.checkedInPetIds.includes(walk.initiatorPetId) &&
+      walk.signups
+        .filter((s) => s.status === 'CONFIRMED')
+        .every((s) => walk.checkedInPetIds.includes(s.petId))
+    if (allChecked) walk.status = 'FULFILLED'
+    walk.updatedAt = new Date().toISOString()
+    return HttpResponse.json({ code: 0, message: 'ok', data: toWalkSummary(walk) })
+  }),
+
+  http.post('/api/walks/:id/cancel', ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const walk = walks.find((w) => w.id === Number(params.id))
+    if (!walk) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (petOwners[walk.initiatorPetId] !== userId) {
+      return HttpResponse.json(
+        { code: 50006, message: '仅发起人可操作', data: null },
+        { status: 403 },
+      )
+    }
+    walk.status = 'CANCELLED'
+    walk.updatedAt = new Date().toISOString()
+    return HttpResponse.json({ code: 0, message: 'ok', data: toWalkSummary(walk) })
+  }),
+
+  http.post('/api/walks/:id/messages', async ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const { petId, content } = (await request.json()) as { petId?: number; content?: string }
+    const walk = walks.find((w) => w.id === Number(params.id))
+    if (!walk) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (petId == null || petOwners[petId] !== userId || !content?.trim()) {
+      return HttpResponse.json({ code: 10004, message: '参数错误', data: null }, { status: 400 })
+    }
+    const message: MockWalkMessage = {
+      id: nextWalkMessageId(),
+      petId,
+      content: content.trim(),
+      createdAt: new Date().toISOString(),
+    }
+    walk.messages.push(message)
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: {
+        id: message.id,
+        petId: message.petId,
+        content: message.content,
+        createdAt: message.createdAt,
+      },
+    })
+  }),
+
+  http.post('/api/reports', async ({ request }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const body = (await request.json()) as {
+      targetType?: string
+      targetId?: number
+      reason?: string
+    }
+    if (!['PET', 'POST', 'WALK'].includes(body.targetType ?? '')) {
+      return HttpResponse.json(
+        { code: 60001, message: '举报对象非法', data: null },
+        { status: 400 },
+      )
+    }
+    void userId
+    return HttpResponse.json({ code: 0, message: 'ok', data: { id: 1 } })
   }),
 ]
