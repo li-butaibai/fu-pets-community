@@ -175,3 +175,28 @@ describe('PetProfileView 举报', () => {
     expect(wrapper.find('[data-test="report"]').exists()).toBe(false)
   })
 })
+
+describe('PetProfileView 年龄推导', () => {
+  it('由生日推导年龄文本并展示在 meta', async () => {
+    vi.mocked(petApi.get).mockResolvedValue({ ...targetPet(), birthday: '2023-06-15' })
+    vi.mocked(petApi.listMine).mockResolvedValue([])
+    vi.mocked(followApi.following).mockResolvedValue([])
+
+    const wrapper = mountView(true)
+    await flushPromises()
+
+    expect(wrapper.find('.profile__meta').exists()).toBe(true)
+    expect(wrapper.find('.profile__meta').text()).toMatch(/岁|个月/)
+  })
+
+  it('无生日时不展示年龄', async () => {
+    vi.mocked(petApi.get).mockResolvedValue(targetPet())
+    vi.mocked(petApi.listMine).mockResolvedValue([])
+    vi.mocked(followApi.following).mockResolvedValue([])
+
+    const wrapper = mountView(true)
+    await flushPromises()
+
+    expect(wrapper.find('.profile__meta').exists()).toBe(false)
+  })
+})

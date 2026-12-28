@@ -23,7 +23,6 @@ export interface BreedVO {
   popularity?: string
 }
 export type Gender = 'MALE' | 'FEMALE' | 'UNKNOWN'
-export type AgeUnit = 'YEAR' | 'MONTH'
 export type PostVisibility = 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE'
 export type PetStatus = 'NORMAL' | 'DELETED' | 'OFFLINE'
 export type FollowStatus = 'PENDING' | 'FOLLOWING' | 'REJECTED'
@@ -42,8 +41,8 @@ export interface PetSummary {
 export interface PetVO extends PetSummary {
   ownerId?: number
   gender?: Gender
-  ageValue?: number
-  ageUnit?: AgeUnit
+  /** 生日 YYYY-MM-DD，未填为未知（年龄由前端推导）。 */
+  birthday?: string
   album?: string[]
   hobbies?: string[]
   intro?: string
@@ -63,8 +62,8 @@ export interface PetPayload {
   avatarUrl: string
   breed?: string
   gender?: Gender
-  ageValue?: number
-  ageUnit?: AgeUnit
+  /** 生日 YYYY-MM-DD，未填为未知。 */
+  birthday?: string
   album?: string[]
   hobbies?: string[]
   intro?: string

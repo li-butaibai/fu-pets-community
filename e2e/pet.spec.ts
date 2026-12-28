@@ -6,6 +6,26 @@ async function goToMe(page: import('@playwright/test').Page): Promise<void> {
   await expect(page).toHaveURL(/\/me$/)
 }
 
+/** 与前端 src/utils/age.ts 同规则的年龄文本，用于断言由生日推导的展示。 */
+function ageTextFromBirthday(birthday: string, now = new Date()): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthday)
+  if (!match) return ''
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const nowYear = now.getFullYear()
+  const nowMonth = now.getMonth() + 1
+  const nowDay = now.getDate()
+  let months = (nowYear - year) * 12 + (nowMonth - month)
+  if (nowDay < day) months -= 1
+  const years = Math.floor(months / 12)
+  const rest = months % 12
+  if (years > 0 && rest > 0) return `${years}岁${rest}个月`
+  if (years > 0) return `${years}岁`
+  if (rest > 0) return `${rest}个月`
+  return '未满月'
+}
+
 async function pickOption(page: import('@playwright/test').Page, text: string): Promise<void> {
   await page
     .locator('.el-select-dropdown__item:visible')
@@ -73,6 +93,27 @@ test('建档：选种类后品种级联下拉可选，保存后档案展示品�
 
   await expect(page).toHaveURL(/\/pets\/\d+$/)
   await expect(page.getByText('威尔士柯基犬')).toBeVisible()
+})
+
+test('建档选择生日，档案页展示由生日推导的年龄', async ({ page }) => {
+  await goToMe(page)
+  await page.locator('[data-test="add-pet"]').click()
+  await expect(page).toHaveURL(/\/pets\/new$/)
+
+  await page.locator('[data-test="pet-species"]').click()
+  await pickOption(page, '犬')
+  await page.getByPlaceholder('给宠物起个名字').fill('生日狗')
+  await page.getByRole('button', { name: '使用默认头像' }).click()
+
+  const birthday = page.getByPlaceholder('选择生日（选填）')
+  await birthday.click()
+  await birthday.fill('2023-06-15')
+  await birthday.press('Enter')
+
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page).toHaveURL(/\/pets\/\d+$/)
+
+  await expect(page.locator('.profile__meta')).toContainText(ageTextFromBirthday('2023-06-15'))
 })
 
 test('档案页展示字段，编辑保存后生效', async ({ page }) => {

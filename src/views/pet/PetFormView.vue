@@ -10,7 +10,6 @@ import {
   SPECIES_LABEL,
   SPECIES_ORDER,
   GENDER_LABEL,
-  AGE_UNIT_LABEL,
   DEFAULT_PET_AVATAR_URL,
 } from '@/constants/social'
 import { feedback } from '@/utils/feedback'
@@ -20,7 +19,7 @@ import {
   pickPreservedFields,
   type PetFormState,
 } from '@/utils/petForm'
-import type { PetPayload, Species, Gender, AgeUnit, BreedVO } from '@/api/types/social'
+import type { PetPayload, Species, Gender, BreedVO } from '@/api/types/social'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,18 +38,9 @@ const form = reactive<PetFormState>({
   nickname: '',
   avatarUrl: '',
   breed: '',
-  ageValue: null,
-  ageUnit: '',
+  birthday: '',
   gender: '',
   intro: '',
-})
-
-const ageValueInput = computed({
-  get: () => (form.ageValue === null ? '' : String(form.ageValue)),
-  set: (value: string) => {
-    const parsed = Number(value)
-    form.ageValue = value === '' || Number.isNaN(parsed) ? null : parsed
-  },
 })
 
 const speciesOptions = SPECIES_ORDER.map((value) => ({
@@ -60,10 +50,6 @@ const speciesOptions = SPECIES_ORDER.map((value) => ({
 const genderOptions = (['MALE', 'FEMALE', 'UNKNOWN'] as Gender[]).map((value) => ({
   value,
   label: GENDER_LABEL[value],
-}))
-const ageUnitOptions = (['YEAR', 'MONTH'] as AgeUnit[]).map((value) => ({
-  value,
-  label: AGE_UNIT_LABEL[value],
 }))
 
 const breedOptions = ref<BreedVO[]>([])
@@ -100,8 +86,7 @@ onMounted(async () => {
     form.nickname = pet.nickname ?? ''
     form.avatarUrl = pet.avatarUrl ?? ''
     form.breed = pet.breed ?? ''
-    form.ageValue = pet.ageValue ?? null
-    form.ageUnit = (pet.ageUnit as AgeUnit) ?? ''
+    form.birthday = pet.birthday ?? ''
     form.gender = (pet.gender as Gender) ?? ''
     form.intro = pet.intro ?? ''
     preserved.value = pickPreservedFields(pet)
@@ -228,27 +213,15 @@ function cancel(): void {
             />
           </el-select>
         </el-form-item>
-        <el-form-item :label="t('pet.age')">
-          <div class="pet-form__age-row">
-            <el-input
-              v-model="ageValueInput"
-              :placeholder="t('pet.ageValuePlaceholder')"
-              class="pet-form__age-value"
-            />
-            <el-select
-              v-model="form.ageUnit"
-              data-test="pet-age-unit"
-              :placeholder="t('pet.pleaseSelect')"
-              class="pet-form__age-unit"
-            >
-              <el-option
-                v-for="option in ageUnitOptions"
-                :key="option.value"
-                :label="option.label"
-                :value="option.value"
-              />
-            </el-select>
-          </div>
+        <el-form-item :label="t('pet.birthday')">
+          <el-date-picker
+            v-model="form.birthday"
+            data-test="pet-birthday"
+            type="date"
+            value-format="YYYY-MM-DD"
+            :placeholder="t('pet.birthdayPlaceholder')"
+            clearable
+          />
         </el-form-item>
         <el-form-item :label="t('pet.gender')">
           <el-select
@@ -326,20 +299,6 @@ function cancel(): void {
     border-radius: 6px;
     color: var(--el-text-color-secondary);
     font-size: 24px;
-  }
-
-  &__age-row {
-    display: flex;
-    gap: 8px;
-    width: 100%;
-  }
-
-  &__age-value {
-    width: 140px;
-  }
-
-  &__age-unit {
-    width: 100px;
   }
 
   &__error {

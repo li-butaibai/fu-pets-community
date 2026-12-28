@@ -100,3 +100,11 @@ describe('PetFormView 品种级联下拉', () => {
     expect(breedSelect.props('clearable')).toBe(true)
   })
 })
+
+describe('PetFormView 生日选择', () => {
+  it('渲染生日日期选择器且不再渲染年龄数字/单位输入', () => {
+    const wrapper = mountView()
+    expect(wrapper.findComponent({ name: 'ElDatePicker' }).exists()).toBe(true)
+    expect(wrapper.find('[data-test="pet-age-unit"]').exists()).toBe(false)
+  })
+})

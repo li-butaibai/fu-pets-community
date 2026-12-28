@@ -1,5 +1,4 @@
 import type {
-  AgeUnit,
   Gender,
   NotificationType,
   PetStatus,
@@ -54,11 +53,6 @@ export const GENDER_LABEL: Record<Gender, string> = {
   MALE: '公',
   FEMALE: '母',
   UNKNOWN: '未知',
-}
-
-export const AGE_UNIT_LABEL: Record<AgeUnit, string> = {
-  YEAR: '岁',
-  MONTH: '月',
 }
 
 /** 系统内置默认宠物头像（png 为后端校验的合法图片格式）。 */

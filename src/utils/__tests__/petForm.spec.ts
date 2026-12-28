@@ -13,8 +13,7 @@ function form(overrides: Partial<PetFormState> = {}): PetFormState {
     nickname: '旺财',
     avatarUrl: '/uploads/202612/a.png',
     breed: '柯基',
-    ageValue: 2,
-    ageUnit: 'YEAR',
+    birthday: '2023-06-15',
     gender: 'MALE',
     intro: '爱跑爱闹',
     ...overrides,
@@ -56,19 +55,15 @@ describe('toPetPayload', () => {
     expect(payload.avatarUrl).toBe('/uploads/202612/a.png')
     expect(payload.breed).toBe('柯基')
     expect(payload.gender).toBe('MALE')
-    expect(payload.ageValue).toBe(2)
-    expect(payload.ageUnit).toBe('YEAR')
+    expect(payload.birthday).toBe('2023-06-15')
   })
 
   it('空白可选字段被剔除', () => {
-    const payload = toPetPayload(
-      form({ breed: '  ', intro: '', gender: '', ageValue: null, ageUnit: '' }),
-    )
+    const payload = toPetPayload(form({ breed: '  ', intro: '', gender: '', birthday: '' }))
     expect(payload.breed).toBeUndefined()
     expect(payload.intro).toBeUndefined()
     expect(payload.gender).toBeUndefined()
-    expect(payload.ageValue).toBeUndefined()
-    expect(payload.ageUnit).toBeUndefined()
+    expect(payload.birthday).toBeUndefined()
   })
 
   it('昵称与简介 trim 后提交', () => {

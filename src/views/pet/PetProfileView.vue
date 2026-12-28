@@ -7,9 +7,10 @@ import { petApi } from '@/api/social/pet'
 import { followApi } from '@/api/social/follow'
 import { moderationApi } from '@/api/social/moderation'
 import { useCurrentPetStore } from '@/stores/currentPet'
-import { SPECIES_LABEL, SPECIES_EMOJI, GENDER_LABEL, AGE_UNIT_LABEL } from '@/constants/social'
+import { SPECIES_LABEL, SPECIES_EMOJI, GENDER_LABEL } from '@/constants/social'
 import { feedback } from '@/utils/feedback'
 import { pickPreservedFields } from '@/utils/petForm'
+import { agePartsFromBirthday } from '@/utils/age'
 import { petLevelBlockPayload, accountLevelBlockPayload } from '@/utils/block'
 import ReportDialog from '@/components/business/ReportDialog.vue'
 import type { BlockVO, PetSummary, PetVO } from '@/api/types/social'
@@ -45,13 +46,22 @@ const speciesText = computed(() => {
   const label = SPECIES_LABEL[pet.value.species] ?? ''
   return pet.value.breed ? `${label} · ${pet.value.breed}` : label
 })
+const ageText = computed(() => {
+  const birthday = pet.value?.birthday
+  if (!birthday) return ''
+  const parts = agePartsFromBirthday(birthday)
+  if (!parts) return ''
+  if (parts.years > 0 && parts.months > 0) {
+    return t('pet.ageYearsMonths', { years: parts.years, months: parts.months })
+  }
+  if (parts.years > 0) return t('pet.ageYears', { years: parts.years })
+  if (parts.months > 0) return t('pet.ageMonths', { months: parts.months })
+  return t('pet.ageUnderMonth')
+})
 const metaText = computed(() => {
   if (!pet.value) return ''
   const parts: string[] = []
-  if (pet.value.ageValue != null) {
-    const unit = pet.value.ageUnit ? AGE_UNIT_LABEL[pet.value.ageUnit] : ''
-    parts.push(`${pet.value.ageValue} ${unit}`.trim())
-  }
+  if (ageText.value) parts.push(ageText.value)
   if (pet.value.gender) parts.push(GENDER_LABEL[pet.value.gender] ?? pet.value.gender)
   if (pet.value.city) parts.push(pet.value.city)
   return parts.join(' · ')
@@ -131,8 +141,7 @@ async function handleApprovalToggle(value: string | number | boolean): Promise<v
       avatarUrl: pet.value.avatarUrl ?? '',
       breed: pet.value.breed,
       gender: pet.value.gender,
-      ageValue: pet.value.ageValue,
-      ageUnit: pet.value.ageUnit,
+      birthday: pet.value.birthday,
       intro: pet.value.intro,
       followRequiresApproval: next,
     }

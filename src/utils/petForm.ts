@@ -1,4 +1,4 @@
-import type { AgeUnit, Gender, PetPayload, PetVO, Species } from '@/api/types/social'
+import type { Gender, PetPayload, PetVO, Species } from '@/api/types/social'
 
 /** 宠物表单状态（必填字段可为空，供校验判定）。 */
 export interface PetFormState {
@@ -6,8 +6,8 @@ export interface PetFormState {
   nickname: string
   avatarUrl: string
   breed: string
-  ageValue: number | null
-  ageUnit: AgeUnit | ''
+  /** 生日 YYYY-MM-DD，空 = 未知。 */
+  birthday: string
   gender: Gender | ''
   intro: string
 }
@@ -42,8 +42,7 @@ export function toPetPayload(state: PetFormState): PetPayload {
     avatarUrl: state.avatarUrl,
     breed: state.breed.trim() || undefined,
     gender: (state.gender || undefined) as Gender | undefined,
-    ageValue: state.ageValue ?? undefined,
-    ageUnit: (state.ageUnit || undefined) as AgeUnit | undefined,
+    birthday: state.birthday || undefined,
     intro: state.intro.trim() || undefined,
   }
 }
