@@ -10,7 +10,7 @@ const { t } = useI18n()
   <div class="error-page">
     <div class="error-page__code">403</div>
     <div class="error-page__text">{{ t('error.forbidden') }}</div>
-    <el-button type="primary" @click="router.push('/dashboard')">
+    <el-button type="primary" @click="router.push('/hall')">
       {{ t('error.backDashboard') }}
     </el-button>
   </div>

@@ -1,5 +1,6 @@
 export * from './app'
 export * from './auth'
+export * from './currentPet'
 export * from './permission'
 export * from './tabsView'
 export * from './user'

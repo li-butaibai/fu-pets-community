@@ -7,12 +7,37 @@ const DEMO_PROFILE: UserProfile = {
   username: 'admin',
   nickname: '管理员',
   roles: ['admin'],
-  permissions: ['user:manage', 'role:manage', 'permission:manage', 'item:read', 'pet:read'],
+  permissions: [
+    'user:manage',
+    'role:manage',
+    'permission:manage',
+    'hall:read',
+    'walk:read',
+    'me:read',
+    'admin:pet:read',
+    'admin:walk:read',
+  ],
 }
 
+const NORMAL_PROFILE: UserProfile = {
+  id: 2,
+  username: 'user',
+  nickname: '普通用户',
+  roles: ['user'],
+  permissions: ['hall:read', 'walk:read', 'me:read'],
+}
+
+const ADMIN_TOKEN = 'mock-admin-token'
+const USER_TOKEN = 'mock-user-token'
+
 const LOGIN_RESULT: LoginResult = {
-  accessToken: 'mock-access-token',
+  accessToken: ADMIN_TOKEN,
   refreshToken: 'mock-refresh-token',
+}
+
+/** 依据 Authorization 头的 token 决定返回哪个用户档案（token → 用户，等价真实后端）。 */
+function resolveProfile(authorization: string | null): UserProfile {
+  return authorization?.includes(USER_TOKEN) ? NORMAL_PROFILE : DEMO_PROFILE
 }
 
 const REGIONS: Array<{ code: string; name: string; parentCode: string | null }> = [
@@ -57,6 +82,13 @@ export const handlers = [
     if (body.username === 'admin' && body.password === '123456') {
       return HttpResponse.json({ code: 0, message: 'ok', data: LOGIN_RESULT })
     }
+    if (body.username === 'user' && body.password === '123456') {
+      return HttpResponse.json({
+        code: 0,
+        message: 'ok',
+        data: { accessToken: USER_TOKEN, refreshToken: 'mock-refresh-token' },
+      })
+    }
     return HttpResponse.json(
       { code: 40002, message: '用户名或密码错误', data: null },
       { status: 400 },
@@ -95,8 +127,12 @@ export const handlers = [
     return HttpResponse.json({ code: 0, message: 'ok', data })
   }),
 
-  http.get('/api/auth/profile', () => {
-    return HttpResponse.json({ code: 0, message: 'ok', data: DEMO_PROFILE })
+  http.get('/api/auth/profile', ({ request }) => {
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: resolveProfile(request.headers.get('Authorization')),
+    })
   }),
 
   http.get('/api/items', async ({ request }) => {

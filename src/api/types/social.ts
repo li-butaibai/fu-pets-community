@@ -1,0 +1,156 @@
+// pet-social 各子域共享的请求 / 响应类型（骨架）。
+// 后续各 Story 对齐后端 VO/DTO 时在此文件或子域类型文件中细化，不改后端为唯一权威。
+
+export type Species = 'DOG' | 'CAT' | 'OTHER'
+export type Gender = 'MALE' | 'FEMALE' | 'UNKNOWN'
+export type PostVisibility = 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE'
+export type PetStatus = 'NORMAL' | 'DELETED' | 'OFFLINE'
+export type FollowStatus = 'PENDING' | 'FOLLOWING' | 'REJECTED'
+export type WalkStatus =
+  'RECRUITING' | 'PENDING_CONFIRM' | 'SUCCESS' | 'FULFILLED' | 'NO_SHOW' | 'CANCELLED' | 'EXPIRED'
+
+/** 宠物摘要（当前宠物切换器 / 卡片 / 列表）。 */
+export interface PetSummary {
+  id: number
+  nickname: string
+  species: Species
+  breed?: string
+  avatarUrl?: string
+}
+
+export interface PetVO extends PetSummary {
+  ownerId?: number
+  gender?: Gender
+  ageValue?: number
+  ageUnit?: 'YEAR' | 'MONTH'
+  intro?: string
+  city?: string
+  status?: PetStatus
+}
+
+export interface PetPayload {
+  species: Species
+  nickname: string
+  avatarUrl: string
+  breed?: string
+  gender?: Gender
+  ageValue?: number
+  ageUnit?: 'YEAR' | 'MONTH'
+  intro?: string
+  city?: string
+}
+
+export interface PostVO {
+  id: number
+  authorPet: PetSummary
+  text?: string
+  photos?: string[]
+  visibility: PostVisibility
+  likeCount?: number
+  commentCount?: number
+  liked?: boolean
+  createdAt?: string
+}
+
+export interface PostPayload {
+  petId: number
+  text?: string
+  photos?: string[]
+  visibility: PostVisibility
+}
+
+export interface PostCommentVO {
+  id: number
+  postId?: number
+  authorPet: PetSummary
+  content: string
+  parentId?: number
+  createdAt?: string
+}
+
+export interface CommentPayload {
+  content: string
+}
+
+export interface FollowRequestVO {
+  id: number
+  pet: PetSummary
+  status: FollowStatus
+  createdAt?: string
+}
+
+export interface ChannelVO {
+  species: Species
+  name?: string
+  subscribed?: boolean
+}
+
+export interface WalkVO {
+  id: number
+  initiatorPet: PetSummary
+  dateTime?: string
+  city?: string
+  district?: string
+  location?: string
+  note?: string
+  maxPets?: number
+  signedCount?: number
+  status: WalkStatus
+}
+
+export interface WalkPayload {
+  petId: number
+  dateTime: string
+  city: string
+  district: string
+  location: string
+  note?: string
+  maxPets?: number
+}
+
+export interface WalkMessageVO {
+  id: number
+  invitationId?: number
+  pet: PetSummary
+  content: string
+  createdAt?: string
+}
+
+export interface WalkMessagePayload {
+  content: string
+}
+
+export interface NotificationVO {
+  id: number
+  type?: string
+  read: boolean
+  refType?: string
+  refId?: number
+  createdAt?: string
+}
+
+export interface ReportPayload {
+  targetType: 'PET' | 'POST' | 'WALK'
+  targetId: number
+  reason: string
+}
+
+export interface BlockPayload {
+  level: 'PET' | 'ACCOUNT'
+  targetPetId?: number
+  targetAccountId?: number
+}
+
+export interface ReportResolvePayload {
+  action: 'OFFLINE' | 'BAN' | 'IGNORE'
+}
+
+export interface AdminPetVO extends PetVO {
+  ownerUsername?: string
+  ownerPhone?: string
+}
+
+export interface AdminWalkVO extends WalkVO {
+  initiatorUsername?: string
+  initiatorPhone?: string
+}

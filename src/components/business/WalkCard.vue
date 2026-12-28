@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { WalkVO } from '@/api/types/social'
+import { WALK_STATUS_LABEL, WALK_STATUS_TAG } from '@/constants/social'
+
+const props = defineProps<{ walk: WalkVO }>()
+
+const emit = defineEmits<{
+  (e: 'signup'): void
+  (e: 'checkin'): void
+  (e: 'detail'): void
+}>()
+
+const statusLabel = computed(() => WALK_STATUS_LABEL[props.walk.status] ?? props.walk.status)
+const statusTag = computed(() => WALK_STATUS_TAG[props.walk.status] ?? 'info')
+const title = computed(() => props.walk.location ?? props.walk.note ?? '约遛邀约')
+</script>
+
+<template>
+  <div class="walk-card">
+    <div class="walk-card__row">
+      <span class="walk-card__title">{{ title }}</span>
+      <el-tag :type="statusTag" size="small">{{ statusLabel }}</el-tag>
+    </div>
+    <div class="walk-card__meta">
+      🐶 发起：{{ walk.initiatorPet.nickname }}（{{ walk.initiatorPet.breed }}） ·
+      {{ walk.dateTime }} · 已报 {{ walk.signedCount ?? 0 }} / 上限 {{ walk.maxPets ?? 0 }}
+    </div>
+    <div class="walk-card__row walk-card__actions">
+      <el-button
+        v-if="walk.status === 'RECRUITING'"
+        data-test="signup"
+        type="primary"
+        size="small"
+        @click="emit('signup')"
+      >
+        想参加
+      </el-button>
+      <el-button
+        v-else-if="walk.status === 'SUCCESS'"
+        data-test="checkin"
+        type="primary"
+        size="small"
+        @click="emit('checkin')"
+      >
+        签到
+      </el-button>
+      <el-button data-test="detail" size="small" @click="emit('detail')">详情</el-button>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.walk-card {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(31 35 41 / 4%);
+  padding: 14px;
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__title {
+    font-weight: 600;
+    margin-right: auto;
+  }
+
+  &__meta {
+    margin-top: 4px;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+
+  &__actions {
+    margin-top: 10px;
+  }
+}
+</style>

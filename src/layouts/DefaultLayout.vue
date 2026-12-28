@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -26,6 +26,9 @@ const { isDark, toggleTheme } = useTheme()
 const { sidebarCollapsed } = storeToRefs(appStore)
 const menus = computed(() => permissionStore.menus)
 const cachedViews = computed(() => tabsViewStore.cachedViews)
+
+/** 顶栏搜索词（本期仅 UI 占位，全局搜索无后端能力，先不接查询）。 */
+const searchKeyword = ref('')
 
 function resolvePath(base: string, path: string): string {
   if (path.startsWith('/')) return path
@@ -54,6 +57,30 @@ const activeTabGroup = computed(() =>
 
 const menuActive = computed(() => activeTabGroup.value?.path ?? route.path)
 
+interface MenuGroup {
+  label?: string
+  items: RouteRecordRaw[]
+}
+
+/** 无分组的主入口（宠物大厅 / 约遛 / 我的）。 */
+const mainMenus = computed(() => menus.value.filter((item) => !item.meta?.group))
+
+/** 带分组标签的菜单（当前只有「管理员专属」）。 */
+const adminGroups = computed<MenuGroup[]>(() => {
+  const groups: MenuGroup[] = []
+  for (const item of menus.value) {
+    const label = item.meta?.group
+    if (!label) continue
+    let group = groups.find((g) => g.label === label)
+    if (!group) {
+      group = { label, items: [] }
+      groups.push(group)
+    }
+    group.items.push(item)
+  }
+  return groups
+})
+
 function toggleLocale(): void {
   const next = locale.value === 'zh-CN' ? 'en-US' : 'zh-CN'
   locale.value = next
@@ -73,37 +100,76 @@ function handleLogout(): void {
         <AppIcon name="mdi:paw" :size="24" />
         <span v-if="!sidebarCollapsed" class="layout__logo-text">Pets AI</span>
       </div>
-      <el-menu
-        :default-active="menuActive"
-        :collapse="sidebarCollapsed"
-        :collapse-transition="false"
-        class="layout__menu"
-        router
-      >
-        <template v-for="item in menus" :key="item.path">
-          <el-sub-menu
-            v-if="item.children && item.children.length"
-            :index="resolvePath('/', item.path)"
-          >
-            <template #title>
+      <div class="layout__nav">
+        <el-menu
+          :default-active="menuActive"
+          :collapse="sidebarCollapsed"
+          :collapse-transition="false"
+          class="layout__menu"
+          router
+        >
+          <template v-for="item in mainMenus" :key="item.path">
+            <el-sub-menu
+              v-if="item.children && item.children.length"
+              :index="resolvePath('/', item.path)"
+            >
+              <template #title>
+                <AppIcon v-if="item.meta?.icon" :name="item.meta.icon" />
+                <span>{{ t(item.meta?.title ?? '') }}</span>
+              </template>
+              <el-menu-item
+                v-for="child in item.children"
+                :key="child.path"
+                :index="resolvePath(item.path, child.path)"
+              >
+                <AppIcon v-if="child.meta?.icon" :name="child.meta.icon" />
+                <span>{{ t(child.meta?.title ?? '') }}</span>
+              </el-menu-item>
+            </el-sub-menu>
+            <el-menu-item v-else :index="resolvePath('/', item.path)">
               <AppIcon v-if="item.meta?.icon" :name="item.meta.icon" />
               <span>{{ t(item.meta?.title ?? '') }}</span>
-            </template>
-            <el-menu-item
-              v-for="child in item.children"
-              :key="child.path"
-              :index="resolvePath(item.path, child.path)"
-            >
-              <AppIcon v-if="child.meta?.icon" :name="child.meta.icon" />
-              <span>{{ t(child.meta?.title ?? '') }}</span>
             </el-menu-item>
-          </el-sub-menu>
-          <el-menu-item v-else :index="resolvePath('/', item.path)">
-            <AppIcon v-if="item.meta?.icon" :name="item.meta.icon" />
-            <span>{{ t(item.meta?.title ?? '') }}</span>
-          </el-menu-item>
+          </template>
+        </el-menu>
+
+        <template v-for="group in adminGroups" :key="group.label">
+          <div v-if="group.label && !sidebarCollapsed" class="layout__menu-group">
+            {{ t(group.label) }}
+          </div>
+          <el-menu
+            :default-active="menuActive"
+            :collapse="sidebarCollapsed"
+            :collapse-transition="false"
+            class="layout__menu"
+            router
+          >
+            <template v-for="item in group.items" :key="item.path">
+              <el-sub-menu
+                v-if="item.children && item.children.length"
+                :index="resolvePath('/', item.path)"
+              >
+                <template #title>
+                  <AppIcon v-if="item.meta?.icon" :name="item.meta.icon" />
+                  <span>{{ t(item.meta?.title ?? '') }}</span>
+                </template>
+                <el-menu-item
+                  v-for="child in item.children"
+                  :key="child.path"
+                  :index="resolvePath(item.path, child.path)"
+                >
+                  <AppIcon v-if="child.meta?.icon" :name="child.meta.icon" />
+                  <span>{{ t(child.meta?.title ?? '') }}</span>
+                </el-menu-item>
+              </el-sub-menu>
+              <el-menu-item v-else :index="resolvePath('/', item.path)">
+                <AppIcon v-if="item.meta?.icon" :name="item.meta.icon" />
+                <span>{{ t(item.meta?.title ?? '') }}</span>
+              </el-menu-item>
+            </template>
+          </el-menu>
         </template>
-      </el-menu>
+      </div>
     </el-aside>
 
     <el-container class="layout__body">
@@ -112,9 +178,27 @@ function handleLogout(): void {
           <el-button text @click="appStore.toggleSidebar()">
             <AppIcon name="mdi:menu" :size="20" />
           </el-button>
-          <span class="layout__title">{{ t(route.meta.title ?? '') }}</span>
+          <el-input
+            v-model="searchKeyword"
+            class="layout__search"
+            :placeholder="t('social.searchPlaceholder')"
+            clearable
+          >
+            <template #prefix>
+              <AppIcon name="mdi:magnify" :size="16" />
+            </template>
+          </el-input>
         </div>
         <div class="layout__header-right">
+          <el-badge is-dot class="layout__bell">
+            <el-button text data-test="notify-bell" @click="router.push('/notifications')">
+              <AppIcon name="mdi:bell-outline" :size="20" />
+            </el-button>
+          </el-badge>
+          <el-button type="primary" @click="router.push('/publish')">
+            <AppIcon name="mdi:plus" :size="16" />
+            {{ t('social.publish') }}
+          </el-button>
           <el-button text @click="toggleLocale">
             <AppIcon name="mdi:translate" :size="18" />
             <span>{{ locale === 'zh-CN' ? '中文' : 'EN' }}</span>
@@ -186,9 +270,22 @@ function handleLogout(): void {
     white-space: nowrap;
   }
 
-  &__menu {
+  &__nav {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  &__menu {
+    flex: none;
     border-right: none;
+  }
+
+  &__menu-group {
+    padding: 16px 20px 6px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 
   &__header {
@@ -204,6 +301,7 @@ function handleLogout(): void {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex: 1;
   }
 
   &__header-right {
@@ -212,9 +310,8 @@ function handleLogout(): void {
     gap: 4px;
   }
 
-  &__title {
-    font-size: 16px;
-    font-weight: 600;
+  &__search {
+    max-width: 320px;
   }
 
   &__user {

@@ -1,0 +1,37 @@
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import PostCard from '@/components/business/PostCard.vue'
+import type { PostVO } from '@/api/types/social'
+
+const POST: PostVO = {
+  id: 1,
+  authorPet: { id: 2, nickname: '旺财', species: 'DOG', breed: '柯基' },
+  text: '今天天气好，去公园跑了两圈～',
+  visibility: 'PUBLIC',
+  likeCount: 32,
+  commentCount: 5,
+  liked: true,
+  createdAt: '2026-12-28T08:00:00Z',
+}
+
+describe('PostCard', () => {
+  it('渲染作者昵称与正文', () => {
+    const wrapper = mount(PostCard, { props: { post: POST } })
+    expect(wrapper.text()).toContain('旺财')
+    expect(wrapper.text()).toContain('今天天气好，去公园跑了两圈～')
+  })
+
+  it('点赞/评论/关注/打开均派发对应事件', async () => {
+    const wrapper = mount(PostCard, { props: { post: POST } })
+
+    await wrapper.get('[data-test="like"]').trigger('click')
+    await wrapper.get('[data-test="comment"]').trigger('click')
+    await wrapper.get('[data-test="follow"]').trigger('click')
+    await wrapper.get('[data-test="author"]').trigger('click')
+
+    expect(wrapper.emitted('like')).toHaveLength(1)
+    expect(wrapper.emitted('comment')).toHaveLength(1)
+    expect(wrapper.emitted('follow')).toHaveLength(1)
+    expect(wrapper.emitted('open')).toHaveLength(1)
+  })
+})

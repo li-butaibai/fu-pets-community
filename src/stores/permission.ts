@@ -27,6 +27,7 @@ export const usePermissionStore = defineStore('permission', () => {
   function filterByPermission(routes: RouteRecordRaw[]): RouteRecordRaw[] {
     const result: RouteRecordRaw[] = []
     for (const route of routes) {
+      if (route.meta?.hidden) continue
       if (route.children && route.children.length) {
         const children = filterByPermission(route.children)
         if (children.length === 0) continue
