@@ -1,0 +1,317 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { storeToRefs } from 'pinia'
+import { petApi } from '@/api/social/pet'
+import { useCurrentPetStore } from '@/stores/currentPet'
+import { SPECIES_LABEL, SPECIES_EMOJI, GENDER_LABEL, AGE_UNIT_LABEL } from '@/constants/social'
+import { feedback } from '@/utils/feedback'
+import { pickPreservedFields } from '@/utils/petForm'
+import type { PetSummary, PetVO } from '@/api/types/social'
+
+const route = useRoute()
+const router = useRouter()
+const { t } = useI18n()
+const currentPetStore = useCurrentPetStore()
+const { currentPet } = storeToRefs(currentPetStore)
+
+const pet = ref<PetVO | null>(null)
+const loading = ref(false)
+const switching = ref(false)
+const togglingApproval = ref(false)
+
+const petId = computed(() => Number(route.params.id))
+const isCurrent = computed(() => pet.value != null && pet.value.id === currentPet.value?.id)
+
+const speciesEmoji = computed(() => (pet.value ? (SPECIES_EMOJI[pet.value.species] ?? '🐾') : '🐾'))
+const speciesText = computed(() => {
+  if (!pet.value) return ''
+  const label = SPECIES_LABEL[pet.value.species] ?? ''
+  return pet.value.breed ? `${label} · ${pet.value.breed}` : label
+})
+const metaText = computed(() => {
+  if (!pet.value) return ''
+  const parts: string[] = []
+  if (pet.value.ageValue != null) {
+    const unit = pet.value.ageUnit ? AGE_UNIT_LABEL[pet.value.ageUnit] : ''
+    parts.push(`${pet.value.ageValue} ${unit}`.trim())
+  }
+  if (pet.value.gender) parts.push(GENDER_LABEL[pet.value.gender] ?? pet.value.gender)
+  if (pet.value.city) parts.push(pet.value.city)
+  return parts.join(' · ')
+})
+const privateText = computed(() => {
+  if (!pet.value) return ''
+  const parts: string[] = []
+  if (pet.value.neuterVaccine) parts.push(pet.value.neuterVaccine)
+  if (pet.value.weight != null) parts.push(`${pet.value.weight}kg`)
+  if (pet.value.adoption) parts.push(pet.value.adoption)
+  return parts.join(' · ')
+})
+
+async function load(): Promise<void> {
+  loading.value = true
+  try {
+    pet.value = await petApi.get(petId.value)
+  } catch {
+    // http 层已提示（10003 等）
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+function toSummary(value: PetVO): PetSummary {
+  return {
+    id: value.id,
+    nickname: value.nickname,
+    species: value.species,
+    breed: value.breed,
+    avatarUrl: value.avatarUrl,
+  }
+}
+
+async function handleSetCurrent(): Promise<void> {
+  if (!pet.value || isCurrent.value) return
+  switching.value = true
+  try {
+    const switched = await petApi.switchCurrent(pet.value.id)
+    currentPetStore.setCurrentPet(toSummary(switched))
+    feedback.success(t('pet.setCurrentSuccess'))
+  } catch {
+    // http 层已提示
+  } finally {
+    switching.value = false
+  }
+}
+
+async function handleApprovalToggle(value: string | number | boolean): Promise<void> {
+  if (!pet.value) return
+  const next = Boolean(value)
+  togglingApproval.value = true
+  try {
+    const payload = {
+      ...pickPreservedFields(pet.value),
+      species: pet.value.species,
+      nickname: pet.value.nickname,
+      avatarUrl: pet.value.avatarUrl ?? '',
+      breed: pet.value.breed,
+      gender: pet.value.gender,
+      ageValue: pet.value.ageValue,
+      ageUnit: pet.value.ageUnit,
+      intro: pet.value.intro,
+      followRequiresApproval: next,
+    }
+    pet.value = await petApi.update(pet.value.id, payload)
+    feedback.success(t('pet.saveSuccess'))
+  } catch {
+    // http 层已提示
+  } finally {
+    togglingApproval.value = false
+  }
+}
+
+async function handleDelete(): Promise<void> {
+  if (!pet.value) return
+  const ok = await feedback.confirm(t('pet.deleteConfirm'))
+  if (!ok) return
+  const deletingCurrent = isCurrent.value
+  try {
+    await petApi.remove(pet.value.id, deletingCurrent)
+    if (deletingCurrent) currentPetStore.clearCurrentPet()
+    feedback.success(t('pet.deleteSuccess'))
+    void router.push('/me')
+  } catch {
+    // http 层已提示（20007 当前宠物不能删除）
+  }
+}
+
+function goEdit(): void {
+  void router.push(`/pets/${pet.value?.id}/edit`)
+}
+</script>
+
+<template>
+  <div class="page" data-test="pet-profile">
+    <div class="page__title">{{ t('pet.petProfile') }}</div>
+    <el-skeleton v-if="loading" :rows="4" animated />
+    <template v-else-if="pet">
+      <el-card class="profile" shadow="never">
+        <div class="profile__head">
+          <div class="profile__avatar">
+            <img v-if="pet.avatarUrl" :src="pet.avatarUrl" :alt="pet.nickname" />
+            <span v-else>{{ speciesEmoji }}</span>
+          </div>
+          <div class="profile__main">
+            <div class="profile__title-row">
+              <span class="profile__name" data-test="pet-name">{{ pet.nickname }}</span>
+              <span class="profile__badge">{{ speciesText }}</span>
+              <span v-if="isCurrent" class="profile__badge profile__badge--current">
+                {{ t('pet.current') }}
+              </span>
+            </div>
+            <div v-if="metaText" class="profile__meta">{{ metaText }}</div>
+            <div v-if="pet.intro" class="profile__intro">{{ pet.intro }}</div>
+            <div v-if="privateText" class="profile__private">{{ privateText }}</div>
+            <div class="profile__actions">
+              <el-button type="primary" @click="goEdit">{{ t('common.edit') }}</el-button>
+              <el-button
+                v-if="!isCurrent"
+                data-test="set-current"
+                :loading="switching"
+                @click="handleSetCurrent"
+              >
+                {{ t('pet.setCurrent') }}
+              </el-button>
+              <el-button v-else disabled>{{ t('pet.current') }}</el-button>
+              <el-button type="danger" plain @click="handleDelete">{{
+                t('common.delete')
+              }}</el-button>
+            </div>
+          </div>
+        </div>
+        <div class="profile__approval">
+          <span>{{ t('pet.followRequiresApproval') }}</span>
+          <el-switch
+            :model-value="Boolean(pet.followRequiresApproval)"
+            :loading="togglingApproval"
+            @change="handleApprovalToggle"
+          />
+        </div>
+      </el-card>
+      <el-card v-if="pet.album?.length" class="profile__album" shadow="never">
+        <div class="page__section">{{ t('pet.album') }}</div>
+        <div class="profile__album-grid">
+          <el-image
+            v-for="(url, index) in pet.album"
+            :key="index"
+            :src="url"
+            fit="cover"
+            class="profile__album-item"
+          />
+        </div>
+      </el-card>
+    </template>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.page {
+  &__title {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  &__section {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+}
+
+.profile {
+  max-width: 640px;
+  margin-bottom: 16px;
+
+  &__head {
+    display: flex;
+    gap: 16px;
+  }
+
+  &__avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--el-color-primary-light-9);
+    color: var(--el-color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    flex-shrink: 0;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  &__name {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  &__badge {
+    font-size: 12px;
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+    border-radius: 10px;
+    padding: 1px 8px;
+
+    &--current {
+      color: var(--el-color-success);
+      background: var(--el-color-success-light-9);
+    }
+  }
+
+  &__meta {
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+    margin-bottom: 8px;
+  }
+
+  &__intro {
+    margin-bottom: 8px;
+  }
+
+  &__private {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+
+  &__approval {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--el-border-color-light);
+  }
+
+  &__album-grid {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__album-item {
+    width: 96px;
+    height: 96px;
+    border-radius: 6px;
+  }
+}
+</style>

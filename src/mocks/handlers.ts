@@ -1,6 +1,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import type { ItemPayload, ItemVO } from '@/api/types/item'
 import type { LoginResult, UserProfile } from '@/api/types/auth'
+import type { PetPayload, PetVO } from '@/api/types/social'
 
 const DEMO_PROFILE: UserProfile = {
   id: 1,
@@ -75,6 +76,45 @@ let items: ItemVO[] = [
     createdAt: '2026-01-03T10:00:00.000Z',
   },
 ]
+
+let pets: PetVO[] = [
+  {
+    id: 1,
+    species: 'DOG',
+    nickname: '旺财',
+    avatarUrl: '/default-pet.png',
+    breed: '柯基',
+    gender: 'MALE',
+    ageValue: 2,
+    ageUnit: 'YEAR',
+    intro: '爱跑爱闹的柯基，求遛友～',
+    album: ['/default-pet.png'],
+    neuterVaccine: '已绝育 · 疫苗齐全',
+    weight: 12.5,
+    city: '北京市 北京市 东城区',
+    followRequiresApproval: false,
+    status: 'NORMAL',
+  },
+  {
+    id: 2,
+    species: 'CAT',
+    nickname: '糯米',
+    avatarUrl: '/default-pet.png',
+    breed: '英短',
+    gender: 'FEMALE',
+    ageValue: 1,
+    ageUnit: 'YEAR',
+    intro: '睡姿展示，谁家猫有我家圆。',
+    album: [],
+    city: '北京市 北京市 东城区',
+    followRequiresApproval: false,
+    status: 'NORMAL',
+  },
+]
+
+function nextPetId(): number {
+  return pets.reduce((max, pet) => Math.max(max, pet.id), 0) + 1
+}
 
 export const handlers = [
   http.post('/api/auth/login', async ({ request }) => {
@@ -169,5 +209,100 @@ export const handlers = [
     const id = params.id as string
     items = items.filter((item) => item.id !== id)
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.post('/api/social/files', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: { url: '/default-pet.png' } })
+  }),
+
+  http.get('/api/pets/mine', () => {
+    return HttpResponse.json({ code: 0, message: 'ok', data: pets })
+  }),
+
+  http.get('/api/pets/:id', ({ params }) => {
+    const pet = pets.find((p) => p.id === Number(params.id))
+    if (!pet) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: pet })
+  }),
+
+  http.post('/api/pets', async ({ request }) => {
+    const body = (await request.json()) as PetPayload
+    if (!body.species || !body.nickname?.trim() || !body.avatarUrl) {
+      return HttpResponse.json(
+        { code: 20001, message: '请补充种类/昵称/头像', data: null },
+        { status: 400 },
+      )
+    }
+    const pet: PetVO = {
+      id: nextPetId(),
+      species: body.species,
+      nickname: body.nickname.trim(),
+      avatarUrl: body.avatarUrl,
+      breed: body.breed,
+      gender: body.gender,
+      ageValue: body.ageValue,
+      ageUnit: body.ageUnit,
+      intro: body.intro,
+      album: body.album ?? [],
+      hobbies: body.hobbies ?? [],
+      neuterVaccine: body.neuterVaccine,
+      weight: body.weight,
+      adoption: body.adoption,
+      city: body.city,
+      followRequiresApproval: body.followRequiresApproval ?? false,
+      status: 'NORMAL',
+    }
+    pets.unshift(pet)
+    return HttpResponse.json({ code: 0, message: 'ok', data: pet })
+  }),
+
+  http.put('/api/pets/:id', async ({ request, params }) => {
+    const body = (await request.json()) as PetPayload
+    const index = pets.findIndex((p) => p.id === Number(params.id))
+    if (index < 0) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    const prev = pets[index]
+    pets[index] = {
+      ...prev,
+      species: body.species,
+      nickname: body.nickname.trim(),
+      avatarUrl: body.avatarUrl,
+      breed: body.breed,
+      gender: body.gender,
+      ageValue: body.ageValue,
+      ageUnit: body.ageUnit,
+      intro: body.intro,
+      album: body.album ?? prev.album ?? [],
+      hobbies: body.hobbies ?? prev.hobbies ?? [],
+      neuterVaccine: body.neuterVaccine ?? prev.neuterVaccine,
+      weight: body.weight ?? prev.weight,
+      adoption: body.adoption ?? prev.adoption,
+      city: body.city ?? prev.city,
+      followRequiresApproval: body.followRequiresApproval ?? false,
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: pets[index] })
+  }),
+
+  http.delete('/api/pets/:id', ({ request, params }) => {
+    const url = new URL(request.url)
+    if (url.searchParams.get('current') === 'true') {
+      return HttpResponse.json(
+        { code: 20007, message: '当前宠物不能删除，请先切换', data: null },
+        { status: 409 },
+      )
+    }
+    pets = pets.filter((p) => p.id !== Number(params.id))
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.post('/api/pets/:id/switch', ({ params }) => {
+    const pet = pets.find((p) => p.id === Number(params.id))
+    if (!pet) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: pet })
   }),
 ]

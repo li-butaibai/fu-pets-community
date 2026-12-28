@@ -1,4 +1,4 @@
-import type { Species, WalkStatus } from '@/api/types/social'
+import type { AgeUnit, Gender, Species, WalkStatus } from '@/api/types/social'
 
 /** 种类展示文案（骨架，后续接 i18n 时迁移到语言包）。 */
 export const SPECIES_LABEL: Record<Species, string> = {
@@ -12,6 +12,20 @@ export const SPECIES_EMOJI: Record<Species, string> = {
   CAT: '🐱',
   OTHER: '🐾',
 }
+
+export const GENDER_LABEL: Record<Gender, string> = {
+  MALE: '公',
+  FEMALE: '母',
+  UNKNOWN: '未知',
+}
+
+export const AGE_UNIT_LABEL: Record<AgeUnit, string> = {
+  YEAR: '岁',
+  MONTH: '月',
+}
+
+/** 系统内置默认宠物头像（png 为后端校验的合法图片格式）。 */
+export const DEFAULT_PET_AVATAR_URL = '/default-pet.png'
 
 export const WALK_STATUS_LABEL: Record<WalkStatus, string> = {
   RECRUITING: '招募中',

@@ -70,6 +70,24 @@ export const rootRoute: RouteRecordRaw = {
       },
     },
     {
+      path: 'pets/new',
+      name: 'PetCreate',
+      component: () => import('@/views/pet/PetFormView.vue'),
+      meta: { title: 'menu.addPet', requiresAuth: true, hidden: true },
+    },
+    {
+      path: 'pets/:id/edit',
+      name: 'PetEdit',
+      component: () => import('@/views/pet/PetFormView.vue'),
+      meta: { title: 'menu.editPet', requiresAuth: true, hidden: true },
+    },
+    {
+      path: 'pets/:id',
+      name: 'PetProfile',
+      component: () => import('@/views/pet/PetProfileView.vue'),
+      meta: { title: 'menu.petProfile', requiresAuth: true, hidden: true },
+    },
+    {
       path: 'publish',
       name: 'Publish',
       component: () => import('@/views/publish/PublishView.vue'),

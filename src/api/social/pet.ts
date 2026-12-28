@@ -1,5 +1,5 @@
 import { request } from '@/utils/http'
-import type { PetPayload, PetSummary, PetVO } from '@/api/types/social'
+import type { PetPayload, PetVO } from '@/api/types/social'
 
 export const petApi = {
   create(payload: PetPayload) {
@@ -14,10 +14,10 @@ export const petApi = {
   update(id: number, payload: PetPayload) {
     return request<PetVO>({ url: `/pets/${id}`, method: 'put', data: payload })
   },
-  remove(id: number) {
-    return request<void>({ url: `/pets/${id}`, method: 'delete' })
+  remove(id: number, current: boolean) {
+    return request<void>({ url: `/pets/${id}`, method: 'delete', params: { current } })
   },
   switchCurrent(id: number) {
-    return request<PetSummary>({ url: `/pets/${id}/switch`, method: 'post' })
+    return request<PetVO>({ url: `/pets/${id}/switch`, method: 'post' })
   },
 }

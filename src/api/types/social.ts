@@ -3,6 +3,7 @@
 
 export type Species = 'DOG' | 'CAT' | 'OTHER'
 export type Gender = 'MALE' | 'FEMALE' | 'UNKNOWN'
+export type AgeUnit = 'YEAR' | 'MONTH'
 export type PostVisibility = 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE'
 export type PetStatus = 'NORMAL' | 'DELETED' | 'OFFLINE'
 export type FollowStatus = 'PENDING' | 'FOLLOWING' | 'REJECTED'
@@ -22,10 +23,18 @@ export interface PetVO extends PetSummary {
   ownerId?: number
   gender?: Gender
   ageValue?: number
-  ageUnit?: 'YEAR' | 'MONTH'
+  ageUnit?: AgeUnit
+  album?: string[]
+  hobbies?: string[]
   intro?: string
+  neuterVaccine?: string
+  weight?: number
+  adoption?: string
   city?: string
+  followRequiresApproval?: boolean
   status?: PetStatus
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface PetPayload {
@@ -35,9 +44,15 @@ export interface PetPayload {
   breed?: string
   gender?: Gender
   ageValue?: number
-  ageUnit?: 'YEAR' | 'MONTH'
+  ageUnit?: AgeUnit
+  album?: string[]
+  hobbies?: string[]
   intro?: string
+  neuterVaccine?: string
+  weight?: number
+  adoption?: string
   city?: string
+  followRequiresApproval?: boolean
 }
 
 export interface PostVO {

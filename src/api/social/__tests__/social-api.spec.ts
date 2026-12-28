@@ -22,6 +22,8 @@ beforeEach(() => {
 
 describe('social api 模块骨架', () => {
   it('petApi 映射 /pets 各端点', () => {
+    const payload = { species: 'DOG' as const, nickname: '旺财', avatarUrl: '/a.png' }
+
     petApi.listMine()
     expect(request).toHaveBeenLastCalledWith({ url: '/pets/mine', method: 'get' })
 
@@ -30,6 +32,26 @@ describe('social api 模块骨架', () => {
 
     petApi.switchCurrent(3)
     expect(request).toHaveBeenLastCalledWith({ url: '/pets/3/switch', method: 'post' })
+
+    petApi.create(payload)
+    expect(request).toHaveBeenLastCalledWith({ url: '/pets', method: 'post', data: payload })
+
+    petApi.update(3, payload)
+    expect(request).toHaveBeenLastCalledWith({ url: '/pets/3', method: 'put', data: payload })
+
+    petApi.remove(3, false)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/pets/3',
+      method: 'delete',
+      params: { current: false },
+    })
+
+    petApi.remove(3, true)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/pets/3',
+      method: 'delete',
+      params: { current: true },
+    })
   })
 
   it('postApi 映射点赞/评论/回复端点', () => {

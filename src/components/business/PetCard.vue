@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { PetSummary } from '@/api/types/social'
 import { SPECIES_EMOJI, SPECIES_LABEL } from '@/constants/social'
 
-const props = defineProps<{ pet: PetSummary }>()
+const props = defineProps<{ pet: PetSummary; current?: boolean }>()
 
 const emit = defineEmits<{ (e: 'click'): void }>()
+
+const { t } = useI18n()
 
 const avatarEmoji = computed(() => SPECIES_EMOJI[props.pet.species] ?? '🐾')
 const speciesText = computed(() => {
@@ -15,12 +18,20 @@ const speciesText = computed(() => {
 </script>
 
 <template>
-  <div class="pet-card" data-test="pet-card" @click="emit('click')">
+  <div
+    class="pet-card"
+    :class="{ 'pet-card--current': current }"
+    data-test="pet-card"
+    @click="emit('click')"
+  >
     <div class="pet-card__avatar">
       <img v-if="pet.avatarUrl" :src="pet.avatarUrl" :alt="pet.nickname" />
       <span v-else>{{ avatarEmoji }}</span>
     </div>
-    <div class="pet-card__name">{{ pet.nickname }}</div>
+    <div class="pet-card__name">
+      {{ pet.nickname }}
+      <span v-if="current" class="pet-card__badge">{{ t('pet.current') }}</span>
+    </div>
     <div class="pet-card__species">{{ speciesText }}</div>
   </div>
 </template>
@@ -37,6 +48,11 @@ const speciesText = computed(() => {
 
   &:hover {
     border-color: var(--el-color-primary);
+  }
+
+  &--current {
+    border-color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
   }
 
   &__avatar {
@@ -62,6 +78,17 @@ const speciesText = computed(() => {
   &__name {
     font-weight: 600;
     margin-bottom: 2px;
+  }
+
+  &__badge {
+    margin-left: 4px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+    border-radius: 10px;
+    padding: 1px 8px;
+    vertical-align: middle;
   }
 
   &__species {
