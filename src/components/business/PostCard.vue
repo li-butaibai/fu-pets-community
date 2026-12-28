@@ -30,6 +30,7 @@ const avatarEmoji = computed(() => SPECIES_EMOJI[props.post.authorPet.species] ?
         <span class="post__name" data-test="author" @click="emit('open')">
           {{ post.authorPet.nickname }}
         </span>
+        <span v-if="post.badge" class="post__badge" data-test="post-badge">{{ post.badge }}</span>
         <span class="post__meta">{{ post.authorPet.breed }}</span>
       </div>
       <div v-if="post.text" class="post__text">{{ post.text }}</div>
@@ -99,6 +100,15 @@ const avatarEmoji = computed(() => SPECIES_EMOJI[props.post.authorPet.species] ?
   &__name {
     font-weight: 600;
     cursor: pointer;
+  }
+
+  &__badge {
+    font-size: 12px;
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+    border-radius: 4px;
+    padding: 1px 6px;
+    flex-shrink: 0;
   }
 
   &__meta {

@@ -32,14 +32,15 @@ async function gotoPath(page: Page, path: string): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`${path}$`))
 }
 
-test('首页显示频道标签，默认落在推荐占位', async ({ page }) => {
+test('首页显示频道标签，默认落在推荐频道并展示推荐动态（带推荐·探索标记）', async ({ page }) => {
   await login(page, 'user', '123456')
 
   await expect(page.locator('[data-test="tab-RECOMMEND"]')).toHaveText(/推荐/)
   await expect(page.locator('[data-test="tab-FOLLOW"]')).toHaveText(/关注/)
   await expect(page.locator('[data-test="tab-SPECIES-DOG"]')).toHaveText(/狗狗频道/)
   await expect(page.locator('[data-test="tab-SPECIES-CAT"]')).toHaveText(/猫猫频道/)
-  await expect(page.getByText('推荐频道将在后续版本开放')).toBeVisible()
+  await expect(page.locator('[data-test="feed-list"]')).toContainText('糯米')
+  await expect(page.locator('[data-test="post-badge"]').first()).toHaveText('推荐·探索')
 })
 
 test('关注频道显示已关注宠物的动态', async ({ page }) => {

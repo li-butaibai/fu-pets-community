@@ -956,6 +956,20 @@ export const handlers = [
     return HttpResponse.json({ code: 0, message: 'ok', data: toFeedPosts(petIds, ['PUBLIC']) })
   }),
 
+  http.get('/api/feed/recommend', ({ request }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const data = posts
+      .filter(
+        (post) =>
+          post.status === 'NORMAL' &&
+          post.visibility === 'PUBLIC' &&
+          !isPetBlocked(userId, post.authorPetId),
+      )
+      .sort((a, b) => b.likeCount - a.likeCount || b.createdAt.localeCompare(a.createdAt))
+      .map(toPostDetail)
+    return HttpResponse.json({ code: 0, message: 'ok', data })
+  }),
+
   http.post('/api/channel-subscriptions/:species', ({ request, params }) => {
     const userId = resolveUserId(request.headers.get('Authorization'))
     const species = String(params.species).toUpperCase()

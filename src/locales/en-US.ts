@@ -148,7 +148,8 @@ export default {
     noCurrentPet: 'Pick a current pet in "Me" first',
   },
   hall: {
-    recommendPlaceholder: 'The recommend feed will be available in a later story',
+    recommendExplore: 'Recommended · Explore',
+    recommendEmpty: 'No recommended posts yet',
     followEmpty: 'No posts from pets you follow yet',
     feedEmpty: 'No posts in this channel yet',
     subscribe: 'Follow channel',

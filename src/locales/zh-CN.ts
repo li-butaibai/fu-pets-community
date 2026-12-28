@@ -148,7 +148,8 @@ export default {
     noCurrentPet: '请先在「我的」里选择当前宠物',
   },
   hall: {
-    recommendPlaceholder: '推荐频道将在后续版本开放',
+    recommendExplore: '推荐·探索',
+    recommendEmpty: '暂无推荐动态',
     followEmpty: '还没有关注动态，去关注一些宠物吧',
     feedEmpty: '该频道暂无动态',
     subscribe: '关注频道',

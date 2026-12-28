@@ -34,4 +34,12 @@ describe('PostCard', () => {
     expect(wrapper.emitted('follow')).toHaveLength(1)
     expect(wrapper.emitted('open')).toHaveLength(1)
   })
+
+  it('有 badge 时渲染徽标，无 badge 时不渲染', () => {
+    const withBadge = mount(PostCard, { props: { post: { ...POST, badge: '推荐·探索' } } })
+    expect(withBadge.get('[data-test="post-badge"]').text()).toBe('推荐·探索')
+
+    const withoutBadge = mount(PostCard, { props: { post: POST } })
+    expect(withoutBadge.find('[data-test="post-badge"]').exists()).toBe(false)
+  })
 })

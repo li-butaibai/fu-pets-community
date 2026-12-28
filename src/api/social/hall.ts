@@ -5,7 +5,7 @@ export const hallApi = {
   channels() {
     return request<ChannelVO[]>({ url: '/channels', method: 'get' })
   },
-  /** 推荐频道信息流（S08 打分排序，本轮仅保留端点占位）。 */
+  /** 推荐频道信息流（账号级；后端已按兴趣+新鲜度+热度+多样性重排排序，前端不重排）。 */
   feedRecommend() {
     return request<PostDetailVO[]>({ url: '/feed/recommend', method: 'get' })
   },

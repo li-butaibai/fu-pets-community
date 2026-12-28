@@ -65,6 +65,8 @@ export interface PostVO {
   commentCount?: number
   liked?: boolean
   createdAt?: string
+  /** 可选徽标（如推荐频道的「推荐·探索」），展示层标记，非后端契约。 */
+  badge?: string
 }
 
 export interface PostPayload {

@@ -34,7 +34,7 @@ function isSpeciesVisible(channel: ChannelVO): boolean {
   return channel.defaultVisible || channel.subscribed
 }
 
-function toPostVO(post: PostDetailVO, author: PetSummary): PostVO {
+function toPostVO(post: PostDetailVO, author: PetSummary, badge?: string): PostVO {
   return {
     id: post.id,
     authorPet: {
@@ -49,16 +49,17 @@ function toPostVO(post: PostDetailVO, author: PetSummary): PostVO {
     visibility: post.visibility,
     likeCount: post.likeCount,
     createdAt: post.createdAt,
+    badge,
   }
 }
 
 /** 信息流条目只含 authorPetId，逐个解析作者宠物组装 PostVO（同 S05 详情页）。 */
-async function resolveAuthors(posts: PostDetailVO[]): Promise<PostVO[]> {
+async function resolveAuthors(posts: PostDetailVO[], badge?: string): Promise<PostVO[]> {
   const result: PostVO[] = []
   for (const post of posts) {
     try {
       const author = await petApi.get(post.authorPetId)
-      result.push(toPostVO(post, author))
+      result.push(toPostVO(post, author, badge))
     } catch {
       // 作者宠物解析失败（10003）跳过该条，http 层已提示
     }
@@ -83,10 +84,15 @@ async function loadChannels(): Promise<void> {
 async function loadFeed(): Promise<void> {
   const channel = activeChannel.value
   feed.value = []
-  if (!channel || channel.type === 'RECOMMEND') return
+  if (!channel) return
 
   feedLoading.value = true
   try {
+    if (channel.type === 'RECOMMEND') {
+      const posts = await hallApi.feedRecommend()
+      feed.value = await resolveAuthors(posts, t('hall.recommendExplore'))
+      return
+    }
     if (channel.type === 'FOLLOW') {
       if (!currentPet.value) return
       const posts = await hallApi.feedFollow(currentPet.value.id)
@@ -182,11 +188,20 @@ onMounted(() => {
 
       <div class="hall__body">
         <template v-if="activeChannel">
-          <el-empty
-            v-if="activeChannel.type === 'RECOMMEND'"
-            data-test="recommend-placeholder"
-            :description="t('hall.recommendPlaceholder')"
-          />
+          <template v-if="activeChannel.type === 'RECOMMEND'">
+            <div v-if="feed.length" class="feed" data-test="feed-list">
+              <PostCard
+                v-for="post in feed"
+                :key="post.id"
+                :post="post"
+                @open="openAuthor(post)"
+                @follow="openAuthor(post)"
+                @like="openPost(post)"
+                @comment="openPost(post)"
+              />
+            </div>
+            <el-empty v-else data-test="recommend-empty" :description="t('hall.recommendEmpty')" />
+          </template>
 
           <template v-else-if="activeChannel.type === 'FOLLOW'">
             <el-empty

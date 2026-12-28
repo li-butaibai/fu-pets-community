@@ -132,6 +132,9 @@ describe('social api 模块骨架', () => {
       params: { petId: 1 },
     })
 
+    hallApi.feedRecommend()
+    expect(request).toHaveBeenLastCalledWith({ url: '/feed/recommend', method: 'get' })
+
     hallApi.feedByChannel('DOG')
     expect(request).toHaveBeenLastCalledWith({ url: '/feed/channel/DOG', method: 'get' })
 

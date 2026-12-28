@@ -75,6 +75,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   vi.mocked(hallApi.channels).mockResolvedValue(DEFAULT_CHANNELS)
+  vi.mocked(hallApi.feedRecommend).mockResolvedValue([postDetail()])
   vi.mocked(petApi.get).mockResolvedValue({
     id: 2,
     nickname: '糯米',
@@ -84,7 +85,7 @@ beforeEach(() => {
 })
 
 describe('HallView', () => {
-  it('按 channels 渲染频道标签且默认落在推荐占位', async () => {
+  it('按 channels 渲染频道标签，默认落在推荐频道并渲染推荐动态（带推荐·探索标记）', async () => {
     const wrapper = mountView()
     await flushPromises()
 
@@ -94,15 +95,29 @@ describe('HallView', () => {
     expect(wrapper.get('[data-test="tab-SPECIES-CAT"]').text()).toContain('猫猫频道')
     // 未订阅非默认的猫猫频道带「＋关注频道」订阅入口角标
     expect(wrapper.get('[data-test="tab-SPECIES-CAT"]').text()).toContain('关注频道')
-    expect(wrapper.text()).toContain('推荐频道将在后续版本开放')
+    // 默认落在推荐频道：调用 feedRecommend，渲染 PostCard 并带「推荐·探索」标记
+    expect(hallApi.feedRecommend).toHaveBeenCalled()
+    expect(wrapper.text()).toContain('今天天气超好')
+    expect(wrapper.text()).toContain('糯米')
+    expect(wrapper.get('[data-test="post-badge"]').text()).toBe('推荐·探索')
   })
 
-  it('推荐 tab 为占位且不调用 /feed/recommend', async () => {
+  it('推荐频道账号级：无当前宠物也调用 feedRecommend 并渲染通用推荐', async () => {
+    vi.mocked(hallApi.feedRecommend).mockResolvedValue([postDetail()])
     const wrapper = mountView()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('推荐频道将在后续版本开放')
-    expect(hallApi.feedRecommend).not.toHaveBeenCalled()
+    expect(hallApi.feedRecommend).toHaveBeenCalled()
+    expect(wrapper.text()).toContain('今天天气超好')
+  })
+
+  it('推荐频道空列表显示空态', async () => {
+    vi.mocked(hallApi.feedRecommend).mockResolvedValue([])
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="recommend-empty"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('暂无推荐动态')
   })
 
   it('关注频道：有当前宠物时拉 /feed/follow 并解析作者渲染', async () => {
