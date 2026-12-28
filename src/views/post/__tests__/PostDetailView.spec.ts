@@ -24,12 +24,17 @@ vi.mock('@/api/social/post', () => ({
 
 vi.mock('@/api/social/pet', () => ({ petApi: { get: vi.fn(), listMine: vi.fn() } }))
 
+vi.mock('@/api/social/moderation', () => ({
+  moderationApi: { report: vi.fn() },
+}))
+
 vi.mock('@/utils/feedback', () => ({
   feedback: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }))
 
 import { postApi } from '@/api/social/post'
 import { petApi } from '@/api/social/pet'
+import { moderationApi } from '@/api/social/moderation'
 import { useCurrentPetStore } from '@/stores/currentPet'
 import PostDetailView from '@/views/post/PostDetailView.vue'
 
@@ -187,5 +192,38 @@ describe('PostDetailView', () => {
 
     expect(postApi.remove).toHaveBeenCalledWith(5)
     expect(routerPush).toHaveBeenCalledWith('/hall')
+  })
+})
+
+describe('PostDetailView 举报', () => {
+  it('非作者动态显示举报入口，选原因提交调用 report(POST)', async () => {
+    vi.mocked(petApi.listMine).mockResolvedValue(minePets(false) as never)
+    vi.mocked(moderationApi.report).mockResolvedValue(undefined)
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="report"]').exists()).toBe(true)
+
+    await wrapper.get('[data-test="report"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-test="report-reason-spam"] input').setValue(true)
+    await flushPromises()
+    await wrapper.get('[data-test="report-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(moderationApi.report).toHaveBeenCalledWith({
+      targetType: 'POST',
+      targetId: 5,
+      reason: '垃圾广告',
+    })
+  })
+
+  it('作者动态不显示举报入口', async () => {
+    vi.mocked(petApi.listMine).mockResolvedValue(minePets(true) as never)
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="post-delete"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="report"]').exists()).toBe(false)
   })
 })

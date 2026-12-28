@@ -29,6 +29,7 @@ vi.mock('@/utils/feedback', () => ({
 
 import { walkApi } from '@/api/social/walk'
 import { petApi } from '@/api/social/pet'
+import { moderationApi } from '@/api/social/moderation'
 import { feedback } from '@/utils/feedback'
 import WalkDetailView from '@/views/walk/WalkDetailView.vue'
 
@@ -210,5 +211,27 @@ describe('WalkDetailView', () => {
 
     expect(walkApi.message).toHaveBeenCalledWith(9, { petId: 3, content: '公园东门见～' })
     expect(wrapper.text()).toContain('公园东门见～')
+  })
+
+  it('详情页举报 → 选原因提交调用 report(WALK)', async () => {
+    vi.mocked(walkApi.get).mockResolvedValue(walk({ status: 'RECRUITING' }))
+    vi.mocked(moderationApi.report).mockResolvedValue(undefined)
+    const wrapper = mountView(PETS[3])
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="report"]').exists()).toBe(true)
+
+    await wrapper.get('[data-test="report"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-test="report-reason-spam"] input').setValue(true)
+    await flushPromises()
+    await wrapper.get('[data-test="report-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(moderationApi.report).toHaveBeenCalledWith({
+      targetType: 'WALK',
+      targetId: 9,
+      reason: '垃圾广告',
+    })
   })
 })

@@ -218,8 +218,10 @@ export interface NotificationVO {
   createdAt?: string
 }
 
+export type ReportTargetType = 'PET' | 'POST' | 'WALK'
+
 export interface ReportPayload {
-  targetType: 'PET' | 'POST' | 'WALK'
+  targetType: ReportTargetType
   targetId: number
   reason: string
 }

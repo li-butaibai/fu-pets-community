@@ -11,6 +11,7 @@ import { validateComment, COMMENT_TOO_LONG_MESSAGE } from '@/utils/postForm'
 import { SPECIES_EMOJI } from '@/constants/social'
 import { formatDate } from '@/utils/format'
 import PostCard from '@/components/business/PostCard.vue'
+import ReportDialog from '@/components/business/ReportDialog.vue'
 import type { CommentVO, PetSummary, PostCommentVO, PostDetailVO, PostVO } from '@/api/types/social'
 
 const route = useRoute()
@@ -202,15 +203,18 @@ function focusComment(): void {
 
       <div class="detail__toolbar">
         <span class="detail__comments-title">{{ t('post.comments') }} {{ comments.length }}</span>
-        <el-button
-          v-if="isMine"
-          data-test="post-delete"
-          type="danger"
-          link
-          @click="handleRemovePost"
-        >
-          {{ t('post.delete') }}
-        </el-button>
+        <span class="detail__toolbar-actions">
+          <el-button
+            v-if="isMine"
+            data-test="post-delete"
+            type="danger"
+            link
+            @click="handleRemovePost"
+          >
+            {{ t('post.delete') }}
+          </el-button>
+          <ReportDialog v-else target-type="POST" :target-id="postId" />
+        </span>
       </div>
 
       <div class="detail__composer">
@@ -345,6 +349,12 @@ function focusComment(): void {
 
   &__comments-title {
     font-weight: 600;
+  }
+
+  &__toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   &__composer {

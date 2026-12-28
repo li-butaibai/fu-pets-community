@@ -50,6 +50,7 @@ declare module 'vue' {
     ElUpload: typeof import('element-plus/es')['ElUpload']
     PetCard: typeof import('./../src/components/business/PetCard.vue')['default']
     PostCard: typeof import('./../src/components/business/PostCard.vue')['default']
+    ReportDialog: typeof import('./../src/components/business/ReportDialog.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     WalkCard: typeof import('./../src/components/business/WalkCard.vue')['default']

@@ -2,6 +2,7 @@ import type {
   AgeUnit,
   Gender,
   NotificationType,
+  ReportTargetType,
   Species,
   WalkSignupStatus,
   WalkStatus,
@@ -87,3 +88,18 @@ export const NOTIFICATION_TYPE_EMOJI: Record<NotificationType, string> = {
   WALK_CANCEL: '❌',
   WALK_WITHDRAW: '↩️',
 }
+
+/** 举报对象类型白名单（后端 ReportTargetType 为唯一权威，前端只做防御性提示）。 */
+export const REPORT_TARGET_TYPES: readonly ReportTargetType[] = ['PET', 'POST', 'WALK']
+
+/** 举报原因预置选项 code（文案走 i18n `report.reasons.*`，提交时透传对应中文文案）。 */
+export const REPORT_REASON_CODES = [
+  'illegal',
+  'porn',
+  'spam',
+  'abuse',
+  'falseInfo',
+  'other',
+] as const
+
+export type ReportReasonCode = (typeof REPORT_REASON_CODES)[number]

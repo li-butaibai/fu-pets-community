@@ -3,13 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
-import { ElMessageBox } from 'element-plus'
 import { walkApi } from '@/api/social/walk'
 import { petApi } from '@/api/social/pet'
-import { moderationApi } from '@/api/social/moderation'
 import { useCurrentPetStore } from '@/stores/currentPet'
 import { feedback } from '@/utils/feedback'
 import { isWithinCheckinWindow } from '@/utils/walkForm'
+import ReportDialog from '@/components/business/ReportDialog.vue'
 import {
   SPECIES_EMOJI,
   WALK_SIGNUP_STATUS_LABEL,
@@ -230,23 +229,6 @@ async function handleCancel(): Promise<void> {
   }
 }
 
-async function handleReport(): Promise<void> {
-  if (!detail.value) return
-  try {
-    const result = await ElMessageBox.prompt(t('walk.reportReason'), t('walk.report'), {
-      inputPlaceholder: t('walk.reportReasonPlaceholder'),
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-    })
-    const reason = result.value?.trim()
-    if (!reason) return
-    await moderationApi.report({ targetType: 'WALK', targetId: detail.value.id, reason })
-    feedback.success(t('walk.reportSuccess'))
-  } catch {
-    // 取消，或 http 层已提示（60001 / 10003）
-  }
-}
-
 async function handleMessage(): Promise<void> {
   if (!detail.value || !currentPet.value) return
   const content = messageText.value.trim()
@@ -330,7 +312,7 @@ async function handleMessage(): Promise<void> {
         >
           {{ t('walk.cancel') }}
         </el-button>
-        <el-button data-test="walk-report" @click="handleReport">{{ t('walk.report') }}</el-button>
+        <ReportDialog target-type="WALK" :target-id="detail.id" />
       </div>
 
       <div v-if="detail.signups?.length" class="detail__signups" data-test="walk-signups">

@@ -11,6 +11,7 @@ import { SPECIES_LABEL, SPECIES_EMOJI, GENDER_LABEL, AGE_UNIT_LABEL } from '@/co
 import { feedback } from '@/utils/feedback'
 import { pickPreservedFields } from '@/utils/petForm'
 import { petLevelBlockPayload, accountLevelBlockPayload } from '@/utils/block'
+import ReportDialog from '@/components/business/ReportDialog.vue'
 import type { BlockVO, PetSummary, PetVO } from '@/api/types/social'
 
 type FollowUiStatus = 'NONE' | 'FOLLOWING' | 'PENDING'
@@ -292,6 +293,7 @@ async function handleUnblock(): Promise<void> {
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
+              <ReportDialog target-type="PET" :target-id="pet.id" />
             </div>
 
             <!-- 主人视角：编辑/删除/设为当前 -->

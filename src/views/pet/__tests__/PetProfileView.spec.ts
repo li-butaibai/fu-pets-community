@@ -27,7 +27,7 @@ vi.mock('@/api/social/follow', () => ({
 }))
 
 vi.mock('@/api/social/moderation', () => ({
-  moderationApi: { block: vi.fn(), unblock: vi.fn() },
+  moderationApi: { block: vi.fn(), unblock: vi.fn(), report: vi.fn() },
 }))
 
 vi.mock('@/utils/feedback', () => ({
@@ -36,6 +36,7 @@ vi.mock('@/utils/feedback', () => ({
 
 import { petApi } from '@/api/social/pet'
 import { followApi } from '@/api/social/follow'
+import { moderationApi } from '@/api/social/moderation'
 import { feedback } from '@/utils/feedback'
 import PetProfileView from '@/views/pet/PetProfileView.vue'
 
@@ -134,5 +135,43 @@ describe('PetProfileView 关注按钮', () => {
 
     expect(feedback.warning).toHaveBeenCalledWith('请先在「我的」里选择当前宠物')
     expect(followApi.follow).not.toHaveBeenCalled()
+  })
+})
+
+describe('PetProfileView 举报', () => {
+  it('他人视角显示举报入口，选原因提交调用 report(PET)', async () => {
+    vi.mocked(petApi.get).mockResolvedValue(targetPet())
+    vi.mocked(petApi.listMine).mockResolvedValue([])
+    vi.mocked(followApi.following).mockResolvedValue([])
+    vi.mocked(moderationApi.report).mockResolvedValue(undefined)
+
+    const wrapper = mountView(true)
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="report"]').exists()).toBe(true)
+
+    await wrapper.get('[data-test="report"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-test="report-reason-spam"] input').setValue(true)
+    await flushPromises()
+    await wrapper.get('[data-test="report-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(moderationApi.report).toHaveBeenCalledWith({
+      targetType: 'PET',
+      targetId: 5,
+      reason: '垃圾广告',
+    })
+  })
+
+  it('主人视角不显示举报入口', async () => {
+    vi.mocked(petApi.get).mockResolvedValue(targetPet())
+    vi.mocked(petApi.listMine).mockResolvedValue([targetPet()])
+    vi.mocked(followApi.following).mockResolvedValue([])
+
+    const wrapper = mountView(true)
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="report"]').exists()).toBe(false)
   })
 })
