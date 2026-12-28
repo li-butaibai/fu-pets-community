@@ -30,9 +30,11 @@ function timeText(item: NotificationVO): string {
   return item.createdAt ? formatDate(item.createdAt, 'MM-DD HH:mm') : ''
 }
 
-/** 关联对象跳转目标：仅在目标前端路由已存在时返回（POST 详情属 S05、WALK 详情属 S09）。 */
+/** 关联对象跳转目标：仅在目标前端路由已存在时返回（WALK 详情属 S09，仍只已读不跳转）。 */
 function targetRoute(item: NotificationVO): string | null {
-  if (item.refType === 'PET' && item.refId != null) return `/pets/${item.refId}`
+  if (item.refId == null) return null
+  if (item.refType === 'PET') return `/pets/${item.refId}`
+  if (item.refType === 'POST') return `/posts/${item.refId}`
   return null
 }
 

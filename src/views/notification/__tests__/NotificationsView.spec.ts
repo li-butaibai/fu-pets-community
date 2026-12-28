@@ -119,12 +119,34 @@ describe('NotificationsView', () => {
     expect(routerPush).toHaveBeenCalledWith('/pets/7')
   })
 
-  it('点无目标路由的通知（POST）只标记已读不跳转', async () => {
+  it('点 POST 通知标记已读并跳转动态详情', async () => {
     vi.mocked(notificationApi.list).mockResolvedValue([
       {
         id: 3,
         type: 'LIKED',
         refType: 'POST',
+        refId: 5,
+        read: false,
+        createdAt: '2026-12-28T10:00:00',
+      },
+    ])
+    vi.mocked(notificationApi.markRead).mockResolvedValue()
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.get('[data-test="notice-3"]').trigger('click')
+    await flushPromises()
+
+    expect(notificationApi.markRead).toHaveBeenCalledWith(3)
+    expect(routerPush).toHaveBeenCalledWith('/posts/5')
+  })
+
+  it('点无目标路由的通知（WALK）只标记已读不跳转', async () => {
+    vi.mocked(notificationApi.list).mockResolvedValue([
+      {
+        id: 3,
+        type: 'LIKED',
+        refType: 'WALK',
         refId: 5,
         read: false,
         createdAt: '2026-12-28T10:00:00',

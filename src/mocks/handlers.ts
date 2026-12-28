@@ -240,6 +240,80 @@ function toNotificationVO(item: MockNotification): NotificationVO {
   }
 }
 
+/** ---- 分享日常（S05）：动态 / 评论 mock（评论列表无后端读取接口，这里只提供写入/删除，与真实后端一致） ---- */
+
+interface MockPost {
+  id: number
+  authorPetId: number
+  text?: string
+  photos?: string[]
+  visibility: 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE'
+  status: string
+  likeCount: number
+  likedPetIds: number[]
+  createdAt: string
+  updatedAt: string
+}
+
+interface MockComment {
+  id: number
+  postId: number
+  authorPetId: number
+  parentId?: number
+  content: string
+  createdAt: string
+}
+
+let posts: MockPost[] = [
+  {
+    id: 5,
+    authorPetId: 2,
+    text: '今天天气超好，去公园跑了两圈～',
+    photos: [],
+    visibility: 'PUBLIC',
+    status: 'NORMAL',
+    likeCount: 32,
+    likedPetIds: [],
+    createdAt: '2026-12-28T08:00:00.000Z',
+    updatedAt: '2026-12-28T08:00:00.000Z',
+  },
+]
+
+let comments: MockComment[] = []
+
+function nextPostId(): number {
+  return posts.reduce((max, post) => Math.max(max, post.id), 0) + 1
+}
+
+function nextCommentId(): number {
+  return comments.reduce((max, comment) => Math.max(max, comment.id), 0) + 1
+}
+
+function toPostDetail(post: MockPost) {
+  return {
+    id: post.id,
+    authorPetId: post.authorPetId,
+    text: post.text,
+    photos: post.photos,
+    visibility: post.visibility,
+    status: post.status,
+    likeCount: post.likeCount,
+    createdAt: post.createdAt,
+    updatedAt: post.updatedAt,
+  }
+}
+
+function toCommentVO(comment: MockComment) {
+  return {
+    id: comment.id,
+    postId: comment.postId,
+    authorPetId: comment.authorPetId,
+    parentId: comment.parentId,
+    content: comment.content,
+    createdAt: comment.createdAt,
+  }
+}
+
 export const handlers = [
   http.post('/api/auth/login', async ({ request }) => {
     const body = (await request.json()) as { username?: string; password?: string }
@@ -550,4 +624,102 @@ export const handlers = [
   http.post('/api/follow-requests/:id/reject', () =>
     HttpResponse.json({ code: 0, message: 'ok', data: null }),
   ),
+
+  http.post('/api/posts', async ({ request }) => {
+    const body = (await request.json()) as {
+      petId?: number
+      text?: string
+      photos?: string[]
+      visibility?: MockPost['visibility']
+    }
+    const post: MockPost = {
+      id: nextPostId(),
+      authorPetId: body.petId ?? 1,
+      text: body.text,
+      photos: body.photos ?? [],
+      visibility: body.visibility ?? 'PUBLIC',
+      status: 'NORMAL',
+      likeCount: 0,
+      likedPetIds: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+    posts.unshift(post)
+    return HttpResponse.json({ code: 0, message: 'ok', data: toPostDetail(post) })
+  }),
+
+  http.get('/api/posts/:id', ({ params }) => {
+    const post = posts.find((p) => p.id === Number(params.id))
+    if (!post) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: toPostDetail(post) })
+  }),
+
+  http.delete('/api/posts/:id', ({ params }) => {
+    posts = posts.filter((p) => p.id !== Number(params.id))
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.post('/api/posts/:id/like', async ({ request, params }) => {
+    const { petId } = (await request.json()) as { petId: number }
+    const post = posts.find((p) => p.id === Number(params.id))
+    if (!post) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    const index = post.likedPetIds.indexOf(petId)
+    if (index >= 0) {
+      post.likedPetIds.splice(index, 1)
+      post.likeCount -= 1
+    } else {
+      post.likedPetIds.push(petId)
+      post.likeCount += 1
+    }
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: { liked: index < 0, likeCount: post.likeCount },
+    })
+  }),
+
+  http.post('/api/posts/:id/comments', async ({ request, params }) => {
+    const { petId, content } = (await request.json()) as { petId: number; content: string }
+    const post = posts.find((p) => p.id === Number(params.id))
+    if (!post) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    const comment: MockComment = {
+      id: nextCommentId(),
+      postId: post.id,
+      authorPetId: petId,
+      content,
+      createdAt: new Date().toISOString(),
+    }
+    comments.push(comment)
+    return HttpResponse.json({ code: 0, message: 'ok', data: toCommentVO(comment) })
+  }),
+
+  http.post('/api/comments/:id/reply', async ({ request, params }) => {
+    const { petId, content } = (await request.json()) as { petId: number; content: string }
+    const parent = comments.find((c) => c.id === Number(params.id))
+    if (!parent) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    const comment: MockComment = {
+      id: nextCommentId(),
+      postId: parent.postId,
+      authorPetId: petId,
+      parentId: parent.id,
+      content,
+      createdAt: new Date().toISOString(),
+    }
+    comments.push(comment)
+    return HttpResponse.json({ code: 0, message: 'ok', data: toCommentVO(comment) })
+  }),
+
+  http.delete('/api/comments/:id', ({ params }) => {
+    const id = Number(params.id)
+    comments = comments.filter((c) => c.id !== id && c.parentId !== id)
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
 ]

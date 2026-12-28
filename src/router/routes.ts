@@ -94,6 +94,12 @@ export const rootRoute: RouteRecordRaw = {
       meta: { title: 'menu.publish', requiresAuth: true, hidden: true },
     },
     {
+      path: 'posts/:id',
+      name: 'PostDetail',
+      component: () => import('@/views/post/PostDetailView.vue'),
+      meta: { title: 'menu.postDetail', requiresAuth: true, hidden: true },
+    },
+    {
       path: 'notifications',
       name: 'Notifications',
       component: () => import('@/views/notification/NotificationsView.vue'),

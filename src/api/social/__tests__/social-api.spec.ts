@@ -54,23 +54,43 @@ describe('social api 模块骨架', () => {
     })
   })
 
-  it('postApi 映射点赞/评论/回复端点', () => {
-    postApi.like(7)
-    expect(request).toHaveBeenLastCalledWith({ url: '/posts/7/like', method: 'post' })
+  it('postApi 映射发布/详情/点赞/评论/回复/删除端点（含 petId）', () => {
+    postApi.create({ petId: 1, text: 'hi', photos: [], visibility: 'PUBLIC' })
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/posts',
+      method: 'post',
+      data: { petId: 1, text: 'hi', photos: [], visibility: 'PUBLIC' },
+    })
 
-    postApi.addComment(7, { content: 'hi' })
+    postApi.get(7)
+    expect(request).toHaveBeenLastCalledWith({ url: '/posts/7', method: 'get' })
+
+    postApi.remove(7)
+    expect(request).toHaveBeenLastCalledWith({ url: '/posts/7', method: 'delete' })
+
+    postApi.like(7, 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/posts/7/like',
+      method: 'post',
+      data: { petId: 1 },
+    })
+
+    postApi.addComment(7, { petId: 1, content: 'hi' })
     expect(request).toHaveBeenLastCalledWith({
       url: '/posts/7/comments',
       method: 'post',
-      data: { content: 'hi' },
+      data: { petId: 1, content: 'hi' },
     })
 
-    postApi.replyComment(9, { content: 're' })
+    postApi.replyComment(9, { petId: 1, content: 're' })
     expect(request).toHaveBeenLastCalledWith({
       url: '/comments/9/reply',
       method: 'post',
-      data: { content: 're' },
+      data: { petId: 1, content: 're' },
     })
+
+    postApi.removeComment(9)
+    expect(request).toHaveBeenLastCalledWith({ url: '/comments/9', method: 'delete' })
   })
 
   it('followApi 映射关注/粉丝/审核端点', () => {

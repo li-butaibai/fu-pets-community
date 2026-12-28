@@ -83,7 +83,37 @@ export interface PostCommentVO {
   createdAt?: string
 }
 
+/** 后端 PostResponse 对齐（GET/POST /api/posts）。 */
+export interface PostDetailVO {
+  id: number
+  authorPetId: number
+  text?: string
+  photos?: string[]
+  visibility: PostVisibility
+  status?: string
+  likeCount: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** 后端 CommentResponse 对齐（评论 / 回复返回）。 */
+export interface CommentVO {
+  id: number
+  postId?: number
+  authorPetId: number
+  parentId?: number
+  content: string
+  createdAt?: string
+}
+
+/** 后端 LikeResponse 对齐（点赞 toggle 返回）。 */
+export interface LikeResult {
+  liked: boolean
+  likeCount: number
+}
+
 export interface CommentPayload {
+  petId: number
   content: string
 }
 
