@@ -108,6 +108,18 @@ export default {
     saveSuccess: '保存成功',
     loadFailed: '加载宠物档案失败',
     album: '相册',
+    follow: '关注',
+    followed: '已关注',
+    followSuccess: '关注成功',
+  },
+  block: {
+    block: '拉黑',
+    unblock: '解除拉黑',
+    blockPet: '宠物级拉黑',
+    blockAccount: '账号级拉黑',
+    blockAccountDisabled: '缺少目标账号信息，暂不可用',
+    blockSuccess: '已拉黑',
+    unblockSuccess: '已解除拉黑',
   },
   dashboard: {
     welcome: '欢迎使用宠物社区管理后台',

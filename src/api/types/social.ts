@@ -156,6 +156,19 @@ export interface BlockPayload {
   targetAccountId?: number
 }
 
+export type BlockLevel = 'PET' | 'ACCOUNT'
+export type BlockStatus = 'ACTIVE' | 'REVOKED'
+
+export interface BlockVO {
+  id: number
+  level: BlockLevel
+  targetPetId?: number
+  targetAccountId?: number
+  status: BlockStatus
+  createdAt?: string
+  updatedAt?: string
+}
+
 export interface ReportResolvePayload {
   action: 'OFFLINE' | 'BAN' | 'IGNORE'
 }

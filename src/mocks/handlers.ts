@@ -1,7 +1,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import type { ItemPayload, ItemVO } from '@/api/types/item'
 import type { LoginResult, UserProfile } from '@/api/types/auth'
-import type { PetPayload, PetVO } from '@/api/types/social'
+import type { BlockVO, PetPayload, PetVO } from '@/api/types/social'
 
 const DEMO_PROFILE: UserProfile = {
   id: 1,
@@ -39,6 +39,11 @@ const LOGIN_RESULT: LoginResult = {
 /** 依据 Authorization 头的 token 决定返回哪个用户档案（token → 用户，等价真实后端）。 */
 function resolveProfile(authorization: string | null): UserProfile {
   return authorization?.includes(USER_TOKEN) ? NORMAL_PROFILE : DEMO_PROFILE
+}
+
+/** token → 当前账号 id（等价真实后端从 JWT 取 userId）。 */
+function resolveUserId(authorization: string | null): number {
+  return resolveProfile(authorization).id
 }
 
 const REGIONS: Array<{ code: string; name: string; parentCode: string | null }> = [
@@ -114,6 +119,49 @@ let pets: PetVO[] = [
 
 function nextPetId(): number {
   return pets.reduce((max, pet) => Math.max(max, pet.id), 0) + 1
+}
+
+/** 内部：宠物归属（petId → 主人 userId），仅用于 mine 过滤与账号级连坐判定，不回传 ownerId。 */
+const petOwners: Record<number, number> = { 1: 1, 2: 1 }
+
+interface MockBlock {
+  id: number
+  blockerId: number
+  level: 'PET' | 'ACCOUNT'
+  targetPetId?: number
+  targetAccountId?: number
+  status: 'ACTIVE' | 'REVOKED'
+  createdAt: string
+  updatedAt: string
+}
+
+const blocks: MockBlock[] = []
+
+function nextBlockId(): number {
+  return blocks.reduce((max, block) => Math.max(max, block.id), 0) + 1
+}
+
+function toBlockVO(block: MockBlock): BlockVO {
+  return {
+    id: block.id,
+    level: block.level,
+    targetPetId: block.targetPetId,
+    targetAccountId: block.targetAccountId,
+    status: block.status,
+    createdAt: block.createdAt,
+    updatedAt: block.updatedAt,
+  }
+}
+
+/** 等价真实后端 BlockGuard.isBlocked：宠物级或账号级（连坐归属账号）任一生效即拦。 */
+function isPetBlocked(userId: number, petId: number): boolean {
+  const ownerId = petOwners[petId]
+  return blocks.some(
+    (block) =>
+      block.blockerId === userId &&
+      block.status === 'ACTIVE' &&
+      (block.targetPetId === petId || (ownerId != null && block.targetAccountId === ownerId)),
+  )
 }
 
 export const handlers = [
@@ -215,8 +263,13 @@ export const handlers = [
     return HttpResponse.json({ code: 0, message: 'ok', data: { url: '/default-pet.png' } })
   }),
 
-  http.get('/api/pets/mine', () => {
-    return HttpResponse.json({ code: 0, message: 'ok', data: pets })
+  http.get('/api/pets/mine', ({ request }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: pets.filter((pet) => petOwners[pet.id] === userId),
+    })
   }),
 
   http.get('/api/pets/:id', ({ params }) => {
@@ -255,6 +308,7 @@ export const handlers = [
       status: 'NORMAL',
     }
     pets.unshift(pet)
+    petOwners[pet.id] = resolveUserId(request.headers.get('Authorization'))
     return HttpResponse.json({ code: 0, message: 'ok', data: pet })
   }),
 
@@ -295,6 +349,7 @@ export const handlers = [
       )
     }
     pets = pets.filter((p) => p.id !== Number(params.id))
+    delete petOwners[Number(params.id)]
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
 
@@ -304,5 +359,89 @@ export const handlers = [
       return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
     }
     return HttpResponse.json({ code: 0, message: 'ok', data: pet })
+  }),
+
+  http.post('/api/blocks', async ({ request }) => {
+    const body = (await request.json()) as {
+      level?: string
+      targetPetId?: number
+      targetAccountId?: number
+    }
+    const blockerId = resolveUserId(request.headers.get('Authorization'))
+    const level = body.level === 'ACCOUNT' ? 'ACCOUNT' : body.level === 'PET' ? 'PET' : null
+    const conflict = () =>
+      HttpResponse.json({ code: 60002, message: '已拉黑或对象不存在', data: null }, { status: 409 })
+
+    if (!level) {
+      return HttpResponse.json({ code: 10004, message: '参数错误', data: null }, { status: 400 })
+    }
+
+    if (level === 'PET') {
+      if (body.targetPetId == null || !pets.some((p) => p.id === body.targetPetId))
+        return conflict()
+      if (
+        blocks.some(
+          (b) =>
+            b.blockerId === blockerId &&
+            b.status === 'ACTIVE' &&
+            b.targetPetId === body.targetPetId,
+        )
+      ) {
+        return conflict()
+      }
+    } else {
+      const knownAccountIds = [DEMO_PROFILE.id, NORMAL_PROFILE.id]
+      if (body.targetAccountId == null || !knownAccountIds.includes(body.targetAccountId))
+        return conflict()
+      if (
+        blocks.some(
+          (b) =>
+            b.blockerId === blockerId &&
+            b.status === 'ACTIVE' &&
+            b.targetAccountId === body.targetAccountId,
+        )
+      ) {
+        return conflict()
+      }
+    }
+
+    const now = new Date().toISOString()
+    const block: MockBlock = {
+      id: nextBlockId(),
+      blockerId,
+      level,
+      targetPetId: level === 'PET' ? body.targetPetId : undefined,
+      targetAccountId: level === 'ACCOUNT' ? body.targetAccountId : undefined,
+      status: 'ACTIVE',
+      createdAt: now,
+      updatedAt: now,
+    }
+    blocks.push(block)
+    return HttpResponse.json({ code: 0, message: 'ok', data: toBlockVO(block) })
+  }),
+
+  http.delete('/api/blocks/:id', ({ request, params }) => {
+    const blockerId = resolveUserId(request.headers.get('Authorization'))
+    const block = blocks.find((b) => b.id === Number(params.id))
+    if (!block) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (block.blockerId !== blockerId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    block.status = 'REVOKED'
+    block.updatedAt = new Date().toISOString()
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.post('/api/pets/:id/follow', ({ request, params }) => {
+    const blockerId = resolveUserId(request.headers.get('Authorization'))
+    if (isPetBlocked(blockerId, Number(params.id))) {
+      return HttpResponse.json(
+        { code: 40001, message: '无法互动该宠物', data: null },
+        { status: 403 },
+      )
+    }
+    return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
 ]

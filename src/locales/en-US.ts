@@ -108,6 +108,18 @@ export default {
     saveSuccess: 'Saved',
     loadFailed: 'Failed to load pet profile',
     album: 'Album',
+    follow: 'Follow',
+    followed: 'Following',
+    followSuccess: 'Followed',
+  },
+  block: {
+    block: 'Block',
+    unblock: 'Unblock',
+    blockPet: 'Block this pet',
+    blockAccount: 'Block this account',
+    blockAccountDisabled: 'Owner account unknown, unavailable',
+    blockSuccess: 'Blocked',
+    unblockSuccess: 'Unblocked',
   },
   dashboard: {
     welcome: 'Welcome to the Pets Community admin',

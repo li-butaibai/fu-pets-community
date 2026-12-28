@@ -4,11 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { petApi } from '@/api/social/pet'
+import { followApi } from '@/api/social/follow'
+import { moderationApi } from '@/api/social/moderation'
 import { useCurrentPetStore } from '@/stores/currentPet'
 import { SPECIES_LABEL, SPECIES_EMOJI, GENDER_LABEL, AGE_UNIT_LABEL } from '@/constants/social'
 import { feedback } from '@/utils/feedback'
 import { pickPreservedFields } from '@/utils/petForm'
-import type { PetSummary, PetVO } from '@/api/types/social'
+import { petLevelBlockPayload, accountLevelBlockPayload } from '@/utils/block'
+import type { BlockVO, PetSummary, PetVO } from '@/api/types/social'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,9 +23,18 @@ const pet = ref<PetVO | null>(null)
 const loading = ref(false)
 const switching = ref(false)
 const togglingApproval = ref(false)
+const mineIds = ref<number[]>([])
+const following = ref(false)
+const followLoading = ref(false)
+const blocked = ref<BlockVO | null>(null)
+const blocking = ref(false)
 
 const petId = computed(() => Number(route.params.id))
 const isCurrent = computed(() => pet.value != null && pet.value.id === currentPet.value?.id)
+const isMine = computed(() => pet.value != null && mineIds.value.includes(pet.value.id))
+const accountBlockPayload = computed(() =>
+  pet.value ? accountLevelBlockPayload(pet.value.ownerId) : null,
+)
 
 const speciesEmoji = computed(() => (pet.value ? (SPECIES_EMOJI[pet.value.species] ?? '🐾') : '🐾'))
 const speciesText = computed(() => {
@@ -53,7 +65,9 @@ const privateText = computed(() => {
 async function load(): Promise<void> {
   loading.value = true
   try {
-    pet.value = await petApi.get(petId.value)
+    const [profile, mine] = await Promise.all([petApi.get(petId.value), petApi.listMine()])
+    pet.value = profile
+    mineIds.value = mine.map((item) => item.id)
   } catch {
     // http 层已提示（10003 等）
   } finally {
@@ -131,6 +145,50 @@ async function handleDelete(): Promise<void> {
 function goEdit(): void {
   void router.push(`/pets/${pet.value?.id}/edit`)
 }
+
+async function handleFollow(): Promise<void> {
+  if (!pet.value) return
+  followLoading.value = true
+  try {
+    await followApi.follow(pet.value.id)
+    following.value = true
+    feedback.success(t('pet.followSuccess'))
+  } catch {
+    // http 层已提示（40001 无法互动该宠物）
+  } finally {
+    followLoading.value = false
+  }
+}
+
+async function handleBlockCommand(command: string): Promise<void> {
+  if (!pet.value) return
+  const payload = command === 'PET' ? petLevelBlockPayload(pet.value.id) : accountBlockPayload.value
+  if (!payload) return
+  blocking.value = true
+  try {
+    blocked.value = await moderationApi.block(payload)
+    feedback.success(t('block.blockSuccess'))
+  } catch {
+    // http 层已提示（60002 已拉黑或对象不存在）
+  } finally {
+    blocking.value = false
+  }
+}
+
+async function handleUnblock(): Promise<void> {
+  if (!blocked.value) return
+  const id = blocked.value.id
+  blocking.value = true
+  try {
+    await moderationApi.unblock(id)
+    blocked.value = null
+    feedback.success(t('block.unblockSuccess'))
+  } catch {
+    // http 层已提示（10003/10002）
+  } finally {
+    blocking.value = false
+  }
+}
 </script>
 
 <template>
@@ -155,7 +213,42 @@ function goEdit(): void {
             <div v-if="metaText" class="profile__meta">{{ metaText }}</div>
             <div v-if="pet.intro" class="profile__intro">{{ pet.intro }}</div>
             <div v-if="privateText" class="profile__private">{{ privateText }}</div>
-            <div class="profile__actions">
+
+            <!-- 他人视角：只读 + 关注/拉黑 -->
+            <div v-if="!isMine" class="profile__actions">
+              <el-button
+                data-test="follow"
+                type="primary"
+                :loading="followLoading"
+                @click="handleFollow"
+              >
+                {{ following ? t('pet.followed') : t('pet.follow') }}
+              </el-button>
+              <el-button
+                v-if="blocked"
+                data-test="unblock"
+                type="danger"
+                plain
+                :loading="blocking"
+                @click="handleUnblock"
+              >
+                {{ t('block.unblock') }}
+              </el-button>
+              <el-dropdown v-else trigger="click" @command="handleBlockCommand">
+                <el-button data-test="block" :loading="blocking">{{ t('block.block') }}</el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="PET">{{ t('block.blockPet') }}</el-dropdown-item>
+                    <el-dropdown-item command="ACCOUNT" :disabled="accountBlockPayload === null">
+                      {{ t('block.blockAccount') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
+
+            <!-- 主人视角：编辑/删除/设为当前 -->
+            <div v-else class="profile__actions">
               <el-button type="primary" @click="goEdit">{{ t('common.edit') }}</el-button>
               <el-button
                 v-if="!isCurrent"
@@ -172,7 +265,7 @@ function goEdit(): void {
             </div>
           </div>
         </div>
-        <div class="profile__approval">
+        <div v-if="isMine" class="profile__approval">
           <span>{{ t('pet.followRequiresApproval') }}</span>
           <el-switch
             :model-value="Boolean(pet.followRequiresApproval)"

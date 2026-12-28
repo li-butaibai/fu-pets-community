@@ -118,6 +118,20 @@ describe('social api 模块骨架', () => {
     )
   })
 
+  it('moderationApi.block 透传 payload，unblock 映射 DELETE /blocks/:id', () => {
+    moderationApi.block({ level: 'ACCOUNT', targetAccountId: 7 })
+    expect(request).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        url: '/blocks',
+        method: 'post',
+        data: { level: 'ACCOUNT', targetAccountId: 7 },
+      }),
+    )
+
+    moderationApi.unblock(5)
+    expect(request).toHaveBeenLastCalledWith({ url: '/blocks/5', method: 'delete' })
+  })
+
   it('notificationApi 映射通知列表/已读端点', () => {
     notificationApi.list()
     expect(request).toHaveBeenLastCalledWith({ url: '/notifications', method: 'get' })
