@@ -13,6 +13,8 @@ import { pickPreservedFields } from '@/utils/petForm'
 import { petLevelBlockPayload, accountLevelBlockPayload } from '@/utils/block'
 import type { BlockVO, PetSummary, PetVO } from '@/api/types/social'
 
+type FollowUiStatus = 'NONE' | 'FOLLOWING' | 'PENDING'
+
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -24,7 +26,7 @@ const loading = ref(false)
 const switching = ref(false)
 const togglingApproval = ref(false)
 const mineIds = ref<number[]>([])
-const following = ref(false)
+const followStatus = ref<FollowUiStatus>('NONE')
 const followLoading = ref(false)
 const blocked = ref<BlockVO | null>(null)
 const blocking = ref(false)
@@ -68,10 +70,25 @@ async function load(): Promise<void> {
     const [profile, mine] = await Promise.all([petApi.get(petId.value), petApi.listMine()])
     pet.value = profile
     mineIds.value = mine.map((item) => item.id)
+    await refreshFollowStatus()
   } catch {
     // http 层已提示（10003 等）
   } finally {
     loading.value = false
+  }
+}
+
+/** 已关注 = 目标在当前宠物的 following 列表；无当前宠物/无查询端点时回落到未关注。 */
+async function refreshFollowStatus(): Promise<void> {
+  if (!pet.value || !currentPet.value || pet.value.id === currentPet.value.id) {
+    followStatus.value = 'NONE'
+    return
+  }
+  try {
+    const list = await followApi.following(currentPet.value.id)
+    followStatus.value = list.some((item) => item.id === pet.value?.id) ? 'FOLLOWING' : 'NONE'
+  } catch {
+    followStatus.value = 'NONE'
   }
 }
 
@@ -148,13 +165,31 @@ function goEdit(): void {
 
 async function handleFollow(): Promise<void> {
   if (!pet.value) return
+  if (!currentPet.value) {
+    feedback.warning(t('follow.noCurrentPet'))
+    return
+  }
   followLoading.value = true
   try {
-    await followApi.follow(pet.value.id)
-    following.value = true
+    const result = await followApi.follow(pet.value.id, currentPet.value.id)
+    followStatus.value = result.status === 'PENDING' ? 'PENDING' : 'FOLLOWING'
     feedback.success(t('pet.followSuccess'))
   } catch {
     // http 层已提示（40001 无法互动该宠物）
+  } finally {
+    followLoading.value = false
+  }
+}
+
+async function handleUnfollow(): Promise<void> {
+  if (!pet.value || !currentPet.value) return
+  followLoading.value = true
+  try {
+    await followApi.unfollow(pet.value.id, currentPet.value.id)
+    followStatus.value = 'NONE'
+    feedback.success(t('pet.unfollowSuccess'))
+  } catch {
+    // http 层已提示
   } finally {
     followLoading.value = false
   }
@@ -217,12 +252,24 @@ async function handleUnblock(): Promise<void> {
             <!-- 他人视角：只读 + 关注/拉黑 -->
             <div v-if="!isMine" class="profile__actions">
               <el-button
+                v-if="followStatus === 'FOLLOWING'"
+                data-test="follow"
+                :loading="followLoading"
+                @click="handleUnfollow"
+              >
+                {{ t('pet.followed') }}
+              </el-button>
+              <el-button v-else-if="followStatus === 'PENDING'" data-test="follow" disabled>
+                {{ t('pet.applied') }}
+              </el-button>
+              <el-button
+                v-else
                 data-test="follow"
                 type="primary"
                 :loading="followLoading"
                 @click="handleFollow"
               >
-                {{ following ? t('pet.followed') : t('pet.follow') }}
+                {{ t('pet.follow') }}
               </el-button>
               <el-button
                 v-if="blocked"

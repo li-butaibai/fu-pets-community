@@ -93,15 +93,32 @@ describe('social api 模块骨架', () => {
     expect(request).toHaveBeenLastCalledWith({ url: '/comments/9', method: 'delete' })
   })
 
-  it('followApi 映射关注/粉丝/审核端点', () => {
-    followApi.follow(5)
-    expect(request).toHaveBeenLastCalledWith({ url: '/pets/5/follow', method: 'post' })
+  it('followApi 映射关注/取消/列表/审核端点（follower 以 petId 携带）', () => {
+    followApi.follow(5, 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/pets/5/follow',
+      method: 'post',
+      data: { petId: 1 },
+    })
+
+    followApi.unfollow(5, 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/pets/5/follow',
+      method: 'delete',
+      params: { petId: 1 },
+    })
+
+    followApi.following(5)
+    expect(request).toHaveBeenLastCalledWith({ url: '/pets/5/following', method: 'get' })
 
     followApi.followers(5)
     expect(request).toHaveBeenLastCalledWith({ url: '/pets/5/followers', method: 'get' })
 
     followApi.approveRequest(11)
     expect(request).toHaveBeenLastCalledWith({ url: '/follow-requests/11/approve', method: 'post' })
+
+    followApi.rejectRequest(11)
+    expect(request).toHaveBeenLastCalledWith({ url: '/follow-requests/11/reject', method: 'post' })
   })
 
   it('hallApi 映射频道/信息流/订阅端点', () => {

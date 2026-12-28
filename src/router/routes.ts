@@ -70,6 +70,30 @@ export const rootRoute: RouteRecordRaw = {
       },
     },
     {
+      path: 'me/following',
+      name: 'MyFollowing',
+      component: () => import('@/views/follow/FollowListView.vue'),
+      props: { mode: 'following' },
+      meta: {
+        title: 'menu.myFollowing',
+        requiresAuth: true,
+        hidden: true,
+        permissions: ['me:read'],
+      },
+    },
+    {
+      path: 'me/followers',
+      name: 'MyFollowers',
+      component: () => import('@/views/follow/FollowListView.vue'),
+      props: { mode: 'followers' },
+      meta: {
+        title: 'menu.myFollowers',
+        requiresAuth: true,
+        hidden: true,
+        permissions: ['me:read'],
+      },
+    },
+    {
       path: 'pets/new',
       name: 'PetCreate',
       component: () => import('@/views/pet/PetFormView.vue'),

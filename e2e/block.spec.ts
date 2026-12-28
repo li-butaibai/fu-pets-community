@@ -2,8 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { login } from './helpers'
 
 /**
- * 档案页他人视角与拉黑：旺财(id=1)/糯米(id=2) 归 admin；普通用户 user 名下无宠物。
+ * 档案页他人视角与拉黑：旺财(id=1)/糯米(id=2) 归 admin；普通用户 user 名下球球(id=3)。
  * 用 user 打开 admin 的宠物档案即他人视角（只读 + 关注/拉黑）；admin 打开自己的档案仍为主人视角。
+ * 关注为宠物级（S06），「拉黑后关注被 40001 拦截」用例先设球球为当前宠物再触发关注。
  * 用 history.pushState + popstate 走客户端路由，避免硬刷新与 MSW 接管竞态（同 social-base）。
  */
 async function gotoPet(page: Page, id: number): Promise<void> {
@@ -12,6 +13,23 @@ async function gotoPet(page: Page, id: number): Promise<void> {
     window.dispatchEvent(new PopStateEvent('popstate'))
   }, id)
   await expect(page).toHaveURL(new RegExp(`/pets/${id}$`))
+}
+
+const USER_CURRENT_PET = {
+  id: 3,
+  nickname: '球球',
+  species: 'DOG',
+  breed: '泰迪',
+  avatarUrl: '/default-pet.png',
+}
+
+async function setCurrentPet(page: Page): Promise<void> {
+  await page.evaluate((pet) => {
+    localStorage.setItem(
+      'fu-pets-community:current-pet',
+      JSON.stringify({ value: pet, expiresAt: null }),
+    )
+  }, USER_CURRENT_PET)
 }
 
 test('他人视角：非主人只见关注/拉黑，无编辑/删除/设为当前', async ({ page }) => {
@@ -48,6 +66,8 @@ test('宠物级拉黑成功后出现「解除拉黑」，解除后回落「拉�
 })
 
 test('拉黑后点「关注」被拦截并提示「无法互动该宠物」', async ({ page }) => {
+  await page.goto('/')
+  await setCurrentPet(page)
   await login(page, 'user', '123456')
   await gotoPet(page, 1)
 

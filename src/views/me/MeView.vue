@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import PetCard from '@/components/business/PetCard.vue'
 import { petApi } from '@/api/social/pet'
+import { followApi } from '@/api/social/follow'
 import { useCurrentPetStore } from '@/stores/currentPet'
 import { SPECIES_LABEL } from '@/constants/social'
 import type { PetVO } from '@/api/types/social'
@@ -16,6 +17,8 @@ const { currentPet } = storeToRefs(currentPetStore)
 
 const pets = ref<PetVO[]>([])
 const loading = ref(false)
+const followingCount = ref<number | null>(null)
+const followersCount = ref<number | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -25,6 +28,27 @@ async function load(): Promise<void> {
     pets.value = []
   } finally {
     loading.value = false
+  }
+  await loadFollowCounts()
+}
+
+/** 我的关注/粉丝计数：按当前宠物拉列表长度；无当前宠物时不显示计数。 */
+async function loadFollowCounts(): Promise<void> {
+  if (!currentPet.value) {
+    followingCount.value = null
+    followersCount.value = null
+    return
+  }
+  try {
+    const [following, followers] = await Promise.all([
+      followApi.following(currentPet.value.id),
+      followApi.followers(currentPet.value.id),
+    ])
+    followingCount.value = following.length
+    followersCount.value = followers.length
+  } catch {
+    followingCount.value = null
+    followersCount.value = null
   }
 }
 
@@ -45,15 +69,35 @@ function openProfile(pet: PetVO): void {
 function addPet(): void {
   void router.push('/pets/new')
 }
+
+function goFollowing(): void {
+  void router.push('/me/following')
+}
+
+function goFollowers(): void {
+  void router.push('/me/followers')
+}
 </script>
 
 <template>
   <div class="page" data-test="me-page">
     <div class="page__title">{{ t('menu.me') }}</div>
     <el-card class="me__current" shadow="never">
-      <span
-        >{{ t('pet.currentPet') }}：<b data-test="current-pet-name">{{ currentPetText }}</b></span
-      >
+      <div class="me__current-row">
+        <span
+          >{{ t('pet.currentPet') }}：<b data-test="current-pet-name">{{ currentPetText }}</b></span
+        >
+        <div class="me__follow-links">
+          <a data-test="my-following" @click="goFollowing">
+            {{ t('follow.myFollowing') }}
+            <b v-if="followingCount != null">{{ followingCount }}</b>
+          </a>
+          <a data-test="my-followers" @click="goFollowers">
+            {{ t('follow.myFollowers') }}
+            <b v-if="followersCount != null">{{ followersCount }}</b>
+          </a>
+        </div>
+      </div>
     </el-card>
     <div class="page__section">{{ t('pet.myPets') }}</div>
     <el-skeleton v-if="loading" :rows="2" animated />
@@ -91,7 +135,28 @@ function addPet(): void {
 
 .me {
   &__current {
-    max-width: 480px;
+    max-width: 560px;
+  }
+
+  &__current-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  &__follow-links {
+    display: flex;
+    gap: 16px;
+
+    a {
+      cursor: pointer;
+      color: var(--el-color-primary);
+
+      b {
+        color: var(--el-text-color-primary);
+      }
+    }
   }
 }
 

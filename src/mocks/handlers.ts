@@ -121,6 +121,36 @@ let pets: PetVO[] = [
     followRequiresApproval: false,
     status: 'NORMAL',
   },
+  {
+    id: 3,
+    species: 'DOG',
+    nickname: '球球',
+    avatarUrl: '/default-pet.png',
+    breed: '泰迪',
+    gender: 'MALE',
+    ageValue: 3,
+    ageUnit: 'YEAR',
+    intro: '小泰迪，爱撒娇。',
+    album: [],
+    city: '广东省 深圳市 南山区',
+    followRequiresApproval: false,
+    status: 'NORMAL',
+  },
+  {
+    id: 4,
+    species: 'CAT',
+    nickname: '审查猫',
+    avatarUrl: '/default-pet.png',
+    breed: '布偶',
+    gender: 'FEMALE',
+    ageValue: 2,
+    ageUnit: 'YEAR',
+    intro: '关注需审核的示范。',
+    album: [],
+    city: '北京市 北京市 东城区',
+    followRequiresApproval: true,
+    status: 'NORMAL',
+  },
 ]
 
 function nextPetId(): number {
@@ -128,7 +158,7 @@ function nextPetId(): number {
 }
 
 /** 内部：宠物归属（petId → 主人 userId），仅用于 mine 过滤与账号级连坐判定，不回传 ownerId。 */
-const petOwners: Record<number, number> = { 1: 1, 2: 1 }
+const petOwners: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 1 }
 
 interface MockBlock {
   id: number
@@ -168,6 +198,32 @@ function isPetBlocked(userId: number, petId: number): boolean {
       block.status === 'ACTIVE' &&
       (block.targetPetId === petId || (ownerId != null && block.targetAccountId === ownerId)),
   )
+}
+
+interface MockFollow {
+  id: number
+  followerPetId: number
+  followingPetId: number
+  status: 'PENDING' | 'FOLLOWING' | 'REJECTED'
+  createdAt: string
+  updatedAt: string
+}
+
+const follows: MockFollow[] = []
+
+function nextFollowId(): number {
+  return follows.reduce((max, f) => Math.max(max, f.id), 0) + 1
+}
+
+function toFollowResult(follow: MockFollow) {
+  return {
+    id: follow.id,
+    followerPetId: follow.followerPetId,
+    followingPetId: follow.followingPetId,
+    status: follow.status,
+    createdAt: follow.createdAt,
+    updatedAt: follow.updatedAt,
+  }
 }
 
 interface MockNotification {
@@ -584,15 +640,90 @@ export const handlers = [
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
 
-  http.post('/api/pets/:id/follow', ({ request, params }) => {
-    const blockerId = resolveUserId(request.headers.get('Authorization'))
-    if (isPetBlocked(blockerId, Number(params.id))) {
+  http.post('/api/pets/:id/follow', async ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const targetPetId = Number(params.id)
+    const body = (await request.json()) as { petId?: number }
+    const followerPetId = body.petId
+
+    if (isPetBlocked(userId, targetPetId)) {
       return HttpResponse.json(
         { code: 40001, message: '无法互动该宠物', data: null },
         { status: 403 },
       )
     }
+    const target = pets.find((p) => p.id === targetPetId)
+    if (!target) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (followerPetId == null || petOwners[followerPetId] !== userId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    if (followerPetId === targetPetId) {
+      return HttpResponse.json({ code: 10004, message: '参数错误', data: null }, { status: 400 })
+    }
+
+    const requiresApproval = Boolean(target.followRequiresApproval)
+    const existing = follows.find(
+      (f) => f.followerPetId === followerPetId && f.followingPetId === targetPetId,
+    )
+    if (existing) {
+      // 幂等：PENDING/FOLLOWING 原样返回；REJECTED 再次关注重新生效（不重复通知）。
+      if (existing.status === 'REJECTED') {
+        existing.status = requiresApproval ? 'PENDING' : 'FOLLOWING'
+        existing.updatedAt = new Date().toISOString()
+      }
+      return HttpResponse.json({ code: 0, message: 'ok', data: toFollowResult(existing) })
+    }
+
+    const now = new Date().toISOString()
+    const follow: MockFollow = {
+      id: nextFollowId(),
+      followerPetId,
+      followingPetId: targetPetId,
+      status: requiresApproval ? 'PENDING' : 'FOLLOWING',
+      createdAt: now,
+      updatedAt: now,
+    }
+    follows.push(follow)
+    return HttpResponse.json({ code: 0, message: 'ok', data: toFollowResult(follow) })
+  }),
+
+  http.delete('/api/pets/:id/follow', ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const targetPetId = Number(params.id)
+    const url = new URL(request.url)
+    const followerPetId = Number(url.searchParams.get('petId'))
+
+    if (Number.isNaN(followerPetId) || petOwners[followerPetId] !== userId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    const index = follows.findIndex(
+      (f) => f.followerPetId === followerPetId && f.followingPetId === targetPetId,
+    )
+    if (index < 0) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    follows.splice(index, 1)
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
+  }),
+
+  http.get('/api/pets/:id/following', ({ params }) => {
+    const petId = Number(params.id)
+    const list = follows
+      .filter((f) => f.followerPetId === petId && f.status === 'FOLLOWING')
+      .map((f) => pets.find((p) => p.id === f.followingPetId))
+      .filter((p): p is PetVO => Boolean(p))
+    return HttpResponse.json({ code: 0, message: 'ok', data: list })
+  }),
+
+  http.get('/api/pets/:id/followers', ({ params }) => {
+    const petId = Number(params.id)
+    const list = follows
+      .filter((f) => f.followingPetId === petId && f.status === 'FOLLOWING')
+      .map((f) => pets.find((p) => p.id === f.followerPetId))
+      .filter((p): p is PetVO => Boolean(p))
+    return HttpResponse.json({ code: 0, message: 'ok', data: list })
   }),
 
   http.get('/api/notifications', ({ request }) => {

@@ -124,6 +124,16 @@ export interface FollowRequestVO {
   createdAt?: string
 }
 
+/** 后端 FollowResponse 对齐（POST /api/pets/{id}/follow 返回）。 */
+export interface FollowResult {
+  id: number
+  followerPetId: number
+  followingPetId: number
+  status: FollowStatus
+  createdAt?: string
+  updatedAt?: string
+}
+
 export interface ChannelVO {
   species: Species
   name?: string
