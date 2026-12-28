@@ -121,6 +121,13 @@ export default {
     blockSuccess: 'Blocked',
     unblockSuccess: 'Unblocked',
   },
+  notification: {
+    empty: 'No notifications',
+    approve: 'Approve',
+    reject: 'Reject',
+    approved: 'Follow request approved',
+    rejected: 'Follow request rejected',
+  },
   dashboard: {
     welcome: 'Welcome to the Pets Community admin',
     totalItems: 'Total items',

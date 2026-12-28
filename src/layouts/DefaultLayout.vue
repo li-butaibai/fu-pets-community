@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/user'
 import { usePermissionStore } from '@/stores/permission'
 import { useTabsViewStore } from '@/stores/tabsView'
+import { useNotificationStore } from '@/stores/notification'
 import { useTheme } from '@/composables/useTheme'
 
 const route = useRoute()
@@ -21,11 +22,17 @@ const authStore = useAuthStore()
 const userStore = useUserStore()
 const permissionStore = usePermissionStore()
 const tabsViewStore = useTabsViewStore()
+const notificationStore = useNotificationStore()
 const { isDark, toggleTheme } = useTheme()
 
 const { sidebarCollapsed } = storeToRefs(appStore)
+const { unreadCount } = storeToRefs(notificationStore)
 const menus = computed(() => permissionStore.menus)
 const cachedViews = computed(() => tabsViewStore.cachedViews)
+
+onMounted(() => {
+  void notificationStore.load()
+})
 
 /** 顶栏搜索词（本期仅 UI 占位，全局搜索无后端能力，先不接查询）。 */
 const searchKeyword = ref('')
@@ -190,7 +197,7 @@ function handleLogout(): void {
           </el-input>
         </div>
         <div class="layout__header-right">
-          <el-badge is-dot class="layout__bell">
+          <el-badge :value="unreadCount" :max="99" :hidden="unreadCount === 0" class="layout__bell">
             <el-button text data-test="notify-bell" @click="router.push('/notifications')">
               <AppIcon name="mdi:bell-outline" :size="20" />
             </el-button>

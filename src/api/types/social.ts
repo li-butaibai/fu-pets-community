@@ -135,9 +135,20 @@ export interface WalkMessagePayload {
   content: string
 }
 
+/** 站内通知触发类型（共享枚举，与后端 common/NotificationType 一致，后端为唯一权威）。 */
+export type NotificationType =
+  | 'FOLLOWED'
+  | 'LIKED'
+  | 'COMMENTED'
+  | 'FOLLOW_REQUEST'
+  | 'WALK_SIGNUP'
+  | 'WALK_CONFIRM'
+  | 'WALK_CANCEL'
+  | 'WALK_WITHDRAW'
+
 export interface NotificationVO {
   id: number
-  type?: string
+  type: NotificationType
   read: boolean
   refType?: string
   refId?: number

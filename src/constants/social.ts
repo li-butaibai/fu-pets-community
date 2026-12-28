@@ -1,4 +1,4 @@
-import type { AgeUnit, Gender, Species, WalkStatus } from '@/api/types/social'
+import type { AgeUnit, Gender, NotificationType, Species, WalkStatus } from '@/api/types/social'
 
 /** 种类展示文案（骨架，后续接 i18n 时迁移到语言包）。 */
 export const SPECIES_LABEL: Record<Species, string> = {
@@ -49,4 +49,27 @@ export const WALK_STATUS_TAG: Record<
   NO_SHOW: 'warning',
   CANCELLED: 'danger',
   EXPIRED: 'info',
+}
+
+/** 通知类型文案（后端不返回触发者昵称，前端按类型展示）。 */
+export const NOTIFICATION_TYPE_LABEL: Record<NotificationType, string> = {
+  FOLLOWED: '有宠物关注了你',
+  LIKED: '你的动态被点赞',
+  COMMENTED: '你的动态收到新评论',
+  FOLLOW_REQUEST: '收到关注请求',
+  WALK_SIGNUP: '你的约遛收到新报名',
+  WALK_CONFIRM: '你的报名已确认',
+  WALK_CANCEL: '约遛已取消',
+  WALK_WITHDRAW: '有宠物撤回了报名',
+}
+
+export const NOTIFICATION_TYPE_EMOJI: Record<NotificationType, string> = {
+  FOLLOWED: '🐾',
+  LIKED: '❤️',
+  COMMENTED: '💬',
+  FOLLOW_REQUEST: '🐾',
+  WALK_SIGNUP: '🐕',
+  WALK_CONFIRM: '✅',
+  WALK_CANCEL: '❌',
+  WALK_WITHDRAW: '↩️',
 }

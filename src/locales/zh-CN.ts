@@ -121,6 +121,13 @@ export default {
     blockSuccess: '已拉黑',
     unblockSuccess: '已解除拉黑',
   },
+  notification: {
+    empty: '暂无通知',
+    approve: '同意',
+    reject: '拒绝',
+    approved: '已同意关注请求',
+    rejected: '已拒绝关注请求',
+  },
   dashboard: {
     welcome: '欢迎使用宠物社区管理后台',
     totalItems: '商品总数',

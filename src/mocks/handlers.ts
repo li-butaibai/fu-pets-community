@@ -1,7 +1,13 @@
 import { http, HttpResponse, delay } from 'msw'
 import type { ItemPayload, ItemVO } from '@/api/types/item'
 import type { LoginResult, UserProfile } from '@/api/types/auth'
-import type { BlockVO, PetPayload, PetVO } from '@/api/types/social'
+import type {
+  BlockVO,
+  NotificationType,
+  NotificationVO,
+  PetPayload,
+  PetVO,
+} from '@/api/types/social'
 
 const DEMO_PROFILE: UserProfile = {
   id: 1,
@@ -162,6 +168,76 @@ function isPetBlocked(userId: number, petId: number): boolean {
       block.status === 'ACTIVE' &&
       (block.targetPetId === petId || (ownerId != null && block.targetAccountId === ownerId)),
   )
+}
+
+interface MockNotification {
+  id: number
+  recipientId: number
+  type: NotificationType
+  refType?: string
+  refId?: number
+  read: boolean
+  createdAt: string
+}
+
+/** 通知种子：admin(id=1) 2 条未读 + 2 条已读，user(id=2) 1 条未读；按时间倒序存放（等价后端 created_at DESC）。 */
+const notifications: MockNotification[] = [
+  {
+    id: 4,
+    recipientId: 1,
+    type: 'FOLLOW_REQUEST',
+    refType: 'FOLLOW_REQUEST',
+    refId: 100,
+    read: false,
+    createdAt: '2026-12-28T10:00:00.000Z',
+  },
+  {
+    id: 3,
+    recipientId: 1,
+    type: 'LIKED',
+    refType: 'POST',
+    refId: 5,
+    read: false,
+    createdAt: '2026-12-28T09:00:00.000Z',
+  },
+  {
+    id: 2,
+    recipientId: 1,
+    type: 'WALK_SIGNUP',
+    refType: 'WALK',
+    refId: 9,
+    read: true,
+    createdAt: '2026-12-28T08:00:00.000Z',
+  },
+  {
+    id: 1,
+    recipientId: 1,
+    type: 'FOLLOWED',
+    refType: 'PET',
+    refId: 2,
+    read: true,
+    createdAt: '2026-12-28T07:00:00.000Z',
+  },
+  {
+    id: 5,
+    recipientId: 2,
+    type: 'COMMENTED',
+    refType: 'POST',
+    refId: 6,
+    read: false,
+    createdAt: '2026-12-28T06:00:00.000Z',
+  },
+]
+
+function toNotificationVO(item: MockNotification): NotificationVO {
+  return {
+    id: item.id,
+    type: item.type,
+    refType: item.refType,
+    refId: item.refId,
+    read: item.read,
+    createdAt: item.createdAt,
+  }
 }
 
 export const handlers = [
@@ -444,4 +520,34 @@ export const handlers = [
     }
     return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
+
+  http.get('/api/notifications', ({ request }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const list = notifications
+      .filter((n) => n.recipientId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(toNotificationVO)
+    return HttpResponse.json({ code: 0, message: 'ok', data: list })
+  }),
+
+  http.post('/api/notifications/:id/read', ({ request, params }) => {
+    const userId = resolveUserId(request.headers.get('Authorization'))
+    const item = notifications.find((n) => n.id === Number(params.id))
+    if (!item) {
+      return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
+    }
+    if (item.recipientId !== userId) {
+      return HttpResponse.json({ code: 10002, message: '无权限', data: null }, { status: 403 })
+    }
+    item.read = true
+    return HttpResponse.json({ code: 0, message: 'ok', data: toNotificationVO(item) })
+  }),
+
+  http.post('/api/follow-requests/:id/approve', () =>
+    HttpResponse.json({ code: 0, message: 'ok', data: null }),
+  ),
+
+  http.post('/api/follow-requests/:id/reject', () =>
+    HttpResponse.json({ code: 0, message: 'ok', data: null }),
+  ),
 ]
