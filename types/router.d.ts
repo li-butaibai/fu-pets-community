@@ -20,5 +20,7 @@ declare module 'vue-router' {
     activeMenu?: string
     /** render this route's children as horizontal tabs in the content area */
     tabGroup?: boolean
+    /** sidebar group label (i18n key); routes sharing a group render under one label */
+    group?: string
   }
 }

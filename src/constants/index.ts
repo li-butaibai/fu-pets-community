@@ -3,6 +3,7 @@ export const STORAGE_KEYS = {
   refreshToken: 'refresh-token',
   locale: 'locale',
   theme: 'theme',
+  currentPet: 'current-pet',
 } as const
 
 export const DEFAULT_LOCALE = 'zh-CN' as const
