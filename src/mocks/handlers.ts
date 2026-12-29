@@ -1,5 +1,4 @@
-import { http, HttpResponse, delay } from 'msw'
-import type { ItemPayload, ItemVO } from '@/api/types/item'
+import { http, HttpResponse } from 'msw'
 import type { LoginResult, UserProfile } from '@/api/types/auth'
 import type {
   BlockVO,
@@ -67,33 +66,6 @@ const REGIONS: Array<{ code: string; name: string; parentCode: string | null }> 
   { code: '440300', name: '深圳市', parentCode: '440000' },
   { code: '110101', name: '东城区', parentCode: '110100' },
   { code: '440305', name: '南山区', parentCode: '440300' },
-]
-
-let items: ItemVO[] = [
-  {
-    id: '1',
-    name: '猫粮 5kg',
-    category: 'food',
-    price: 129,
-    status: 'active',
-    createdAt: '2026-01-01T10:00:00.000Z',
-  },
-  {
-    id: '2',
-    name: '逗猫棒',
-    category: 'toy',
-    price: 19.9,
-    status: 'active',
-    createdAt: '2026-01-02T10:00:00.000Z',
-  },
-  {
-    id: '3',
-    name: '宠物维生素',
-    category: 'medicine',
-    price: 89,
-    status: 'inactive',
-    createdAt: '2026-01-03T10:00:00.000Z',
-  },
 ]
 
 let pets: PetVO[] = [
@@ -753,42 +725,6 @@ export const handlers = [
       message: 'ok',
       data: resolveProfile(request.headers.get('Authorization')),
     })
-  }),
-
-  http.get('/api/items', async ({ request }) => {
-    const url = new URL(request.url)
-    const page = Number(url.searchParams.get('page') ?? 1)
-    const pageSize = Number(url.searchParams.get('pageSize') ?? 10)
-    const keyword = url.searchParams.get('keyword') ?? ''
-    const filtered = items.filter((item) => (keyword ? item.name.includes(keyword) : true))
-    const start = (page - 1) * pageSize
-    const list = filtered.slice(start, start + pageSize)
-    await delay(300)
-    return HttpResponse.json({
-      code: 0,
-      message: 'ok',
-      data: { list, total: filtered.length, page, pageSize },
-    })
-  }),
-
-  http.post('/api/items', async ({ request }) => {
-    const body = (await request.json()) as ItemPayload
-    const item: ItemVO = { id: String(Date.now()), ...body, createdAt: new Date().toISOString() }
-    items.unshift(item)
-    return HttpResponse.json({ code: 0, message: 'ok', data: item })
-  }),
-
-  http.put('/api/items/:id', async ({ request, params }) => {
-    const body = (await request.json()) as ItemPayload
-    const id = params.id as string
-    items = items.map((item) => (item.id === id ? { ...item, ...body } : item))
-    return HttpResponse.json({ code: 0, message: 'ok', data: null })
-  }),
-
-  http.delete('/api/items/:id', ({ params }) => {
-    const id = params.id as string
-    items = items.filter((item) => item.id !== id)
-    return HttpResponse.json({ code: 0, message: 'ok', data: null })
   }),
 
   http.post('/api/social/files', () => {
