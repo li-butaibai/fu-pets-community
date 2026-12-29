@@ -171,6 +171,7 @@ export default {
     needDog: 'Only dogs can start a walk',
     initiatePet: 'Initiator pet (dogs only)',
     dateTime: 'Date / Time',
+    dateTimePlaceholder: 'Pick date and time',
     city: 'City',
     district: 'District',
     cityDistrict: 'City / District',

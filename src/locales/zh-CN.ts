@@ -171,6 +171,7 @@ export default {
     needDog: '仅狗可发起约遛',
     initiatePet: '发起宠物（仅狗）',
     dateTime: '日期 / 时段',
+    dateTimePlaceholder: '请选择日期时间',
     city: '城市',
     district: '区域',
     cityDistrict: '城市 / 区域',

@@ -5,7 +5,12 @@ import { useI18n } from 'vue-i18n'
 import { petApi } from '@/api/social/pet'
 import { walkApi } from '@/api/social/walk'
 import { loadCityOptions, loadDistrictOptions } from '@/utils/walkRegion'
-import { toWalkPayload, validateWalkForm, type WalkFormState } from '@/utils/walkForm'
+import {
+  disablePastDate,
+  toWalkPayload,
+  validateWalkForm,
+  type WalkFormState,
+} from '@/utils/walkForm'
 import { feedback } from '@/utils/feedback'
 import type { RegionVO } from '@/api/types/region'
 
@@ -21,8 +26,7 @@ const errorHint = ref('')
 
 const form = reactive<WalkFormState>({
   petId: null,
-  date: '',
-  time: '',
+  dateTime: '',
   city: '',
   district: '',
   location: '',
@@ -31,8 +35,6 @@ const form = reactive<WalkFormState>({
 })
 
 const hasDog = computed(() => dogs.value.length > 0)
-
-const timeOptions = ['07:00', '08:00', '09:00', '15:00', '16:00', '19:00', '20:00']
 
 onMounted(async () => {
   loading.value = true
@@ -107,22 +109,15 @@ function cancel(): void {
           </el-select>
         </el-form-item>
         <el-form-item :label="t('walk.dateTime')" required>
-          <div class="walk-create__row">
-            <el-input
-              v-model="form.date"
-              data-test="walk-date"
-              placeholder="YYYY-MM-DD"
-              class="walk-create__date"
-            />
-            <el-select v-model="form.time" data-test="walk-time" class="walk-create__time">
-              <el-option
-                v-for="option in timeOptions"
-                :key="option"
-                :value="option"
-                :label="option"
-              />
-            </el-select>
-          </div>
+          <el-date-picker
+            v-model="form.dateTime"
+            data-test="walk-date"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            :disabled-date="disablePastDate"
+            :placeholder="t('walk.dateTimePlaceholder')"
+            class="walk-create__date"
+          />
         </el-form-item>
         <el-form-item :label="t('walk.cityDistrict')" required>
           <div class="walk-create__row">
@@ -227,11 +222,7 @@ function cancel(): void {
   }
 
   &__date {
-    width: 180px;
-  }
-
-  &__time {
-    width: 150px;
+    width: 260px;
   }
 
   &__city {

@@ -29,7 +29,7 @@ function mountView() {
   return mount(WalkCreateView, { global: { plugins: [i18n, pinia] } })
 }
 
-/** 按模板里 el-select 的顺序取 select 组件：发起宠物 / 时段 / 城市 / 区域。 */
+/** 按模板里 el-select 的顺序取 select 组件：发起宠物 / 城市 / 区域。 */
 function selects(wrapper: VueWrapper) {
   return wrapper.findAllComponents({ name: 'ElSelect' })
 }
@@ -66,31 +66,43 @@ describe('WalkCreateView', () => {
     expect(walkApi.create).not.toHaveBeenCalled()
   })
 
+  it('日期时间用 datetime 选择器并禁用今日之前', async () => {
+    vi.mocked(petApi.listMine).mockResolvedValue([DOG])
+    const wrapper = mountView()
+    await flushPromises()
+
+    const picker = wrapper.findComponent({ name: 'ElDatePicker' })
+    expect(picker.exists()).toBe(true)
+    expect(picker.props('type')).toBe('datetime')
+    expect(typeof picker.props('disabledDate')).toBe('function')
+  })
+
   it('合法提交调 create 并跳 /walk（发起宠物仅狗自动选中）', async () => {
     vi.mocked(petApi.listMine).mockResolvedValue([DOG, CAT])
     vi.mocked(walkApi.create).mockResolvedValue({ id: 99 } as never)
     const wrapper = mountView()
     await flushPromises()
 
-    await wrapper.get('[data-test="walk-date"]').setValue('2026-12-28')
+    // 日期时间选择器：emits value-format 后的字符串
+    await wrapper
+      .findComponent({ name: 'ElDatePicker' })
+      .vm.$emit('update:modelValue', '2026-12-29T15:00:00')
     await wrapper.get('[data-test="walk-location"]').setValue('深圳湾公园')
 
     const sels = selects(wrapper)
-    // 时段（index 1）
-    await sels[1].vm.$emit('update:modelValue', '15:00')
-    // 城市（index 2）：update:modelValue + change 触发区域级联
-    await sels[2].vm.$emit('update:modelValue', '深圳市')
-    await sels[2].vm.$emit('change', '深圳市')
+    // 城市（index 1）：update:modelValue + change 触发区域级联
+    await sels[1].vm.$emit('update:modelValue', '深圳市')
+    await sels[1].vm.$emit('change', '深圳市')
     await flushPromises()
-    // 区域（index 3）
-    await sels[3].vm.$emit('update:modelValue', '南山区')
+    // 区域（index 2）
+    await sels[2].vm.$emit('update:modelValue', '南山区')
 
     await wrapper.get('[data-test="walk-submit"]').trigger('click')
     await flushPromises()
 
     expect(walkApi.create).toHaveBeenCalledWith({
       petId: 1,
-      dateTime: '2026-12-28T15:00:00',
+      dateTime: '2026-12-29T15:00:00',
       city: '深圳市',
       district: '南山区',
       location: '深圳湾公园',

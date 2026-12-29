@@ -4,6 +4,7 @@ import {
   toWalkPayload,
   checkinWindow,
   isWithinCheckinWindow,
+  disablePastDate,
   WALK_REQUIRED_MESSAGE,
   WALK_SCALE_MESSAGE,
   type WalkFormState,
@@ -11,8 +12,7 @@ import {
 
 const BASE: WalkFormState = {
   petId: 1,
-  date: '2026-12-28',
-  time: '15:00',
+  dateTime: '2026-12-28T15:00:00',
   city: '深圳市',
   district: '南山区',
   location: '深圳湾公园',
@@ -21,9 +21,9 @@ const BASE: WalkFormState = {
 }
 
 describe('validateWalkForm', () => {
-  it('缺日期/时刻/城市/区域/位置任一 → 请填写日期时段与地点', () => {
-    expect(validateWalkForm({ ...BASE, date: '' })).toBe(WALK_REQUIRED_MESSAGE)
-    expect(validateWalkForm({ ...BASE, time: '' })).toBe(WALK_REQUIRED_MESSAGE)
+  it('缺日期时段/城市/区域/位置任一 → 请填写日期时段与地点', () => {
+    expect(validateWalkForm({ ...BASE, dateTime: '' })).toBe(WALK_REQUIRED_MESSAGE)
+    expect(validateWalkForm({ ...BASE, dateTime: '  ' })).toBe(WALK_REQUIRED_MESSAGE)
     expect(validateWalkForm({ ...BASE, city: '' })).toBe(WALK_REQUIRED_MESSAGE)
     expect(validateWalkForm({ ...BASE, district: '' })).toBe(WALK_REQUIRED_MESSAGE)
     expect(validateWalkForm({ ...BASE, location: '  ' })).toBe(WALK_REQUIRED_MESSAGE)
@@ -52,6 +52,16 @@ describe('toWalkPayload', () => {
     })
     expect(payload.maxPets).toBeUndefined()
     expect(toWalkPayload({ ...BASE, maxPets: 5 }).maxPets).toBe(5)
+  })
+})
+
+describe('disablePastDate', () => {
+  const NOW = new Date('2026-12-29T12:00:00')
+
+  it('禁用今日之前的日期，允许今日及以后', () => {
+    expect(disablePastDate(new Date('2026-12-28T23:59:59'), NOW)).toBe(true)
+    expect(disablePastDate(new Date('2026-12-29T00:00:00'), NOW)).toBe(false)
+    expect(disablePastDate(new Date('2026-12-30T00:00:00'), NOW)).toBe(false)
   })
 })
 
