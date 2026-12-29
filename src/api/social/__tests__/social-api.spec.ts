@@ -66,6 +66,13 @@ describe('social api 模块骨架', () => {
     postApi.get(7)
     expect(request).toHaveBeenLastCalledWith({ url: '/posts/7', method: 'get' })
 
+    postApi.get(7, 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/posts/7',
+      method: 'get',
+      params: { petId: 1 },
+    })
+
     postApi.remove(7)
     expect(request).toHaveBeenLastCalledWith({ url: '/posts/7', method: 'delete' })
 
@@ -136,8 +143,22 @@ describe('social api 模块骨架', () => {
     hallApi.feedRecommend()
     expect(request).toHaveBeenLastCalledWith({ url: '/feed/recommend', method: 'get' })
 
+    hallApi.feedRecommend(1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/feed/recommend',
+      method: 'get',
+      params: { petId: 1 },
+    })
+
     hallApi.feedByChannel('DOG')
     expect(request).toHaveBeenLastCalledWith({ url: '/feed/channel/DOG', method: 'get' })
+
+    hallApi.feedByChannel('DOG', 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/feed/channel/DOG',
+      method: 'get',
+      params: { petId: 1 },
+    })
 
     hallApi.subscribe('CAT')
     expect(request).toHaveBeenLastCalledWith({ url: '/channel-subscriptions/CAT', method: 'post' })

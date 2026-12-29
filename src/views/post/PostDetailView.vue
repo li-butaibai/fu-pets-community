@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { postApi } from '@/api/social/post'
 import { petApi } from '@/api/social/pet'
+import { followApi } from '@/api/social/follow'
 import { useCurrentPetStore } from '@/stores/currentPet'
 import { feedback } from '@/utils/feedback'
 import { validateComment, COMMENT_TOO_LONG_MESSAGE } from '@/utils/postForm'
@@ -27,6 +28,7 @@ const detail = ref<PostDetailVO | null>(null)
 const authorPet = ref<PetSummary | null>(null)
 const mineIds = ref<number[]>([])
 const liked = ref(false)
+const followed = ref(false)
 const likeCount = ref(0)
 const comments = ref<PostCommentVO[]>([])
 const commentText = ref('')
@@ -46,6 +48,7 @@ const postVO = computed<PostVO | null>(() => {
     likeCount: likeCount.value,
     commentCount: comments.value.length,
     liked: liked.value,
+    followed: followed.value,
     createdAt: detail.value.createdAt,
   }
 })
@@ -89,9 +92,14 @@ onMounted(() => {
 async function load(): Promise<void> {
   loading.value = true
   try {
-    const [post, mine] = await Promise.all([postApi.get(postId.value), petApi.listMine()])
+    const [post, mine] = await Promise.all([
+      postApi.get(postId.value, currentPet.value?.id),
+      petApi.listMine(),
+    ])
     detail.value = post
     likeCount.value = post.likeCount
+    liked.value = post.liked ?? false
+    followed.value = post.followed ?? false
     mineIds.value = mine.map((item) => item.id)
     const author = await petApi.get(post.authorPetId)
     authorPet.value = {
@@ -117,6 +125,24 @@ async function handleLike(): Promise<void> {
     const result = await postApi.like(postId.value, currentPet.value.id)
     liked.value = result.liked
     likeCount.value = result.likeCount
+  } catch {
+    // http 层已提示（40001 被拉黑 / 10003 不存在）
+  }
+}
+
+async function handleFollow(): Promise<void> {
+  if (!currentPet.value || !authorPet.value) {
+    feedback.warning(t('follow.noCurrentPet'))
+    return
+  }
+  try {
+    if (followed.value) {
+      await followApi.unfollow(authorPet.value.id, currentPet.value.id)
+      followed.value = false
+    } else {
+      const result = await followApi.follow(authorPet.value.id, currentPet.value.id)
+      followed.value = result.status === 'FOLLOWING'
+    }
   } catch {
     // http 层已提示（40001 被拉黑 / 10003 不存在）
   }
@@ -208,7 +234,13 @@ function focusComment(): void {
     <el-skeleton v-if="loading" :rows="4" animated />
     <el-empty v-else-if="!postVO" :description="t('post.loadFailed')" />
     <div v-else class="detail">
-      <PostCard :post="postVO" @like="handleLike" @comment="focusComment" @open="openAuthor" />
+      <PostCard
+        :post="postVO"
+        @like="handleLike"
+        @follow="handleFollow"
+        @comment="focusComment"
+        @open="openAuthor"
+      />
 
       <div class="detail__toolbar">
         <span class="detail__comments-title">{{ t('post.comments') }} {{ comments.length }}</span>

@@ -11,8 +11,12 @@ export const postApi = {
   create(payload: PostPayload) {
     return request<PostDetailVO>({ url: '/posts', method: 'post', data: payload })
   },
-  get(id: number) {
-    return request<PostDetailVO>({ url: `/posts/${id}`, method: 'get' })
+  get(id: number, petId?: number) {
+    return request<PostDetailVO>({
+      url: `/posts/${id}`,
+      method: 'get',
+      ...(petId != null ? { params: { petId } } : {}),
+    })
   },
   remove(id: number) {
     return request<void>({ url: `/posts/${id}`, method: 'delete' })

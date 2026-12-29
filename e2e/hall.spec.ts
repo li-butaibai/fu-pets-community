@@ -72,3 +72,24 @@ test('未订阅类型频道显示关注频道，订阅后展示动态，取消�
   await page.locator('[data-test="channel-unsubscribe"]').click()
   await expect(page.getByText('你还没有订阅猫猫频道')).toBeVisible()
 })
+
+test('大厅卡片点赞/关注直接生效并高亮，无需跳详情', async ({ page }) => {
+  await page.goto('/')
+  await setCurrentPet(page)
+  await login(page, 'user', '123456')
+
+  // 推荐频道第一张卡是糯米(id=2)的动态
+  await expect(page.locator('[data-test="feed-list"]')).toContainText('糯米')
+
+  const like = page.locator('[data-test="like"]').first()
+  await like.click()
+  await expect(like).toHaveClass(/post__action--liked/)
+
+  const follow = page.locator('[data-test="follow"]').first()
+  await follow.click()
+  await expect(follow).toHaveText('已关注')
+
+  // 取消关注恢复「关注」
+  await follow.click()
+  await expect(follow).toHaveText('关注')
+})

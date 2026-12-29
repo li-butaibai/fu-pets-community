@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { hallApi } from '@/api/social/hall'
 import { petApi } from '@/api/social/pet'
+import { postApi } from '@/api/social/post'
+import { followApi } from '@/api/social/follow'
 import { useCurrentPetStore } from '@/stores/currentPet'
 import { feedback } from '@/utils/feedback'
 import PostCard from '@/components/business/PostCard.vue'
@@ -48,6 +50,8 @@ function toPostVO(post: PostDetailVO, author: PetSummary, badge?: string): PostV
     photos: post.photos,
     visibility: post.visibility,
     likeCount: post.likeCount,
+    liked: post.liked ?? false,
+    followed: post.followed ?? false,
     createdAt: post.createdAt,
     badge,
   }
@@ -85,11 +89,12 @@ async function loadFeed(): Promise<void> {
   const channel = activeChannel.value
   feed.value = []
   if (!channel) return
+  const petId = currentPet.value?.id
 
   feedLoading.value = true
   try {
     if (channel.type === 'RECOMMEND') {
-      const posts = await hallApi.feedRecommend()
+      const posts = await hallApi.feedRecommend(petId)
       feed.value = await resolveAuthors(posts, t('hall.recommendExplore'))
       return
     }
@@ -101,13 +106,45 @@ async function loadFeed(): Promise<void> {
     }
     if (channel.type === 'SPECIES') {
       if (!isSpeciesVisible(channel) || !channel.species) return
-      const posts = await hallApi.feedByChannel(channel.species as Species)
+      const posts = await hallApi.feedByChannel(channel.species as Species, petId)
       feed.value = await resolveAuthors(posts)
     }
   } catch {
     // http 层已提示
   } finally {
     feedLoading.value = false
+  }
+}
+
+async function handleLike(post: PostVO): Promise<void> {
+  if (!currentPet.value) {
+    feedback.warning(t('follow.noCurrentPet'))
+    return
+  }
+  try {
+    const result = await postApi.like(post.id, currentPet.value.id)
+    post.liked = result.liked
+    post.likeCount = result.likeCount
+  } catch {
+    // http 层已提示（40001 被拉黑 / 10003 不存在）
+  }
+}
+
+async function handleFollow(post: PostVO): Promise<void> {
+  if (!currentPet.value) {
+    feedback.warning(t('follow.noCurrentPet'))
+    return
+  }
+  try {
+    if (post.followed) {
+      await followApi.unfollow(post.authorPet.id, currentPet.value.id)
+      post.followed = false
+    } else {
+      const result = await followApi.follow(post.authorPet.id, currentPet.value.id)
+      post.followed = result.status === 'FOLLOWING'
+    }
+  } catch {
+    // http 层已提示（40001 被拉黑 / 10003 不存在）
   }
 }
 
@@ -195,8 +232,8 @@ onMounted(() => {
                 :key="post.id"
                 :post="post"
                 @open="openAuthor(post)"
-                @follow="openAuthor(post)"
-                @like="openPost(post)"
+                @follow="handleFollow(post)"
+                @like="handleLike(post)"
                 @comment="openPost(post)"
               />
             </div>
@@ -216,8 +253,8 @@ onMounted(() => {
                   :key="post.id"
                   :post="post"
                   @open="openAuthor(post)"
-                  @follow="openAuthor(post)"
-                  @like="openPost(post)"
+                  @follow="handleFollow(post)"
+                  @like="handleLike(post)"
                   @comment="openPost(post)"
                 />
               </div>
@@ -267,8 +304,8 @@ onMounted(() => {
                   :key="post.id"
                   :post="post"
                   @open="openAuthor(post)"
-                  @follow="openAuthor(post)"
-                  @like="openPost(post)"
+                  @follow="handleFollow(post)"
+                  @like="handleLike(post)"
                   @comment="openPost(post)"
                 />
               </div>

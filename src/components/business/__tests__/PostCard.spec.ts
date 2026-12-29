@@ -42,4 +42,20 @@ describe('PostCard', () => {
     const withoutBadge = mount(PostCard, { props: { post: POST } })
     expect(withoutBadge.find('[data-test="post-badge"]').exists()).toBe(false)
   })
+
+  it('liked=true 时点赞按钮带高亮 class，false 不带', () => {
+    const liked = mount(PostCard, { props: { post: { ...POST, liked: true } } })
+    expect(liked.get('[data-test="like"]').classes()).toContain('post__action--liked')
+
+    const notLiked = mount(PostCard, { props: { post: { ...POST, liked: false } } })
+    expect(notLiked.get('[data-test="like"]').classes()).not.toContain('post__action--liked')
+  })
+
+  it('followed=true 时关注按钮显示「已关注」，false 显示「关注」', () => {
+    const followed = mount(PostCard, { props: { post: { ...POST, followed: true } } })
+    expect(followed.get('[data-test="follow"]').text()).toBe('已关注')
+
+    const notFollowed = mount(PostCard, { props: { post: { ...POST, followed: false } } })
+    expect(notFollowed.get('[data-test="follow"]').text()).toBe('关注')
+  })
 })

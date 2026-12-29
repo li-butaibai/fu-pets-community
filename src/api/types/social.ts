@@ -83,6 +83,8 @@ export interface PostVO {
   likeCount?: number
   commentCount?: number
   liked?: boolean
+  /** 当前宠物是否已关注作者宠物（后端 PostResponse.followed）。 */
+  followed?: boolean
   createdAt?: string
   /** 可选徽标（如推荐频道的「推荐·探索」），展示层标记，非后端契约。 */
   badge?: string
@@ -115,6 +117,10 @@ export interface PostDetailVO {
   likeCount: number
   createdAt?: string
   updatedAt?: string
+  /** 当前宠物是否已赞该动态（后端 PostResponse.liked，未传 petId 为 false）。 */
+  liked?: boolean
+  /** 当前宠物是否已关注作者宠物（后端 PostResponse.followed，未传 petId 为 false）。 */
+  followed?: boolean
 }
 
 /** 后端 CommentResponse 对齐（评论 / 回复返回）。 */

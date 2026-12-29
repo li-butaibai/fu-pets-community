@@ -333,7 +333,7 @@ function nextCommentId(): number {
   return comments.reduce((max, comment) => Math.max(max, comment.id), 0) + 1
 }
 
-function toPostDetail(post: MockPost) {
+function toPostDetail(post: MockPost, viewerPetId?: number) {
   return {
     id: post.id,
     authorPetId: post.authorPetId,
@@ -344,6 +344,15 @@ function toPostDetail(post: MockPost) {
     likeCount: post.likeCount,
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
+    liked: viewerPetId != null && post.likedPetIds.includes(viewerPetId),
+    followed:
+      viewerPetId != null &&
+      follows.some(
+        (f) =>
+          f.followerPetId === viewerPetId &&
+          f.followingPetId === post.authorPetId &&
+          f.status === 'FOLLOWING',
+      ),
   }
 }
 
@@ -506,7 +515,11 @@ function toChannelList(userId: number) {
   ]
 }
 
-function toFeedPosts(authorPetIds: number[], visibilities: MockPost['visibility'][]) {
+function toFeedPosts(
+  authorPetIds: number[],
+  visibilities: MockPost['visibility'][],
+  viewerPetId?: number,
+) {
   return posts
     .filter(
       (post) =>
@@ -515,7 +528,7 @@ function toFeedPosts(authorPetIds: number[], visibilities: MockPost['visibility'
         authorPetIds.includes(post.authorPetId),
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map(toPostDetail)
+    .map((post) => toPostDetail(post, viewerPetId))
 }
 
 /** ---- 约遛（S09）：邀约 / 报名 / 留言 mock（等价真实后端 walk 子域，供 E2E 自包含） ---- */
@@ -1039,12 +1052,18 @@ export const handlers = [
     return HttpResponse.json({ code: 0, message: 'ok', data: toPostDetail(post) })
   }),
 
-  http.get('/api/posts/:id', ({ params }) => {
+  http.get('/api/posts/:id', ({ request, params }) => {
     const post = posts.find((p) => p.id === Number(params.id))
     if (!post) {
       return HttpResponse.json({ code: 10003, message: '资源不存在', data: null }, { status: 404 })
     }
-    return HttpResponse.json({ code: 0, message: 'ok', data: toPostDetail(post) })
+    const url = new URL(request.url)
+    const petId = Number(url.searchParams.get('petId'))
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: toPostDetail(post, Number.isNaN(petId) ? undefined : petId),
+    })
   }),
 
   http.delete('/api/posts/:id', ({ params }) => {
@@ -1132,23 +1151,31 @@ export const handlers = [
     return HttpResponse.json({
       code: 0,
       message: 'ok',
-      data: toFeedPosts(followingIds, ['PUBLIC', 'FOLLOWERS']),
+      data: toFeedPosts(followingIds, ['PUBLIC', 'FOLLOWERS'], petId),
     })
   }),
 
-  http.get('/api/feed/channel/:species', ({ params }) => {
+  http.get('/api/feed/channel/:species', ({ request, params }) => {
     const species = String(params.species).toUpperCase()
     if (!isSpecies(species)) {
       return HttpResponse.json({ code: 10004, message: '参数错误', data: null }, { status: 400 })
     }
+    const url = new URL(request.url)
+    const petId = Number(url.searchParams.get('petId'))
     const petIds = pets
       .filter((pet) => pet.species === species && pet.status === 'NORMAL')
       .map((pet) => pet.id)
-    return HttpResponse.json({ code: 0, message: 'ok', data: toFeedPosts(petIds, ['PUBLIC']) })
+    return HttpResponse.json({
+      code: 0,
+      message: 'ok',
+      data: toFeedPosts(petIds, ['PUBLIC'], Number.isNaN(petId) ? undefined : petId),
+    })
   }),
 
   http.get('/api/feed/recommend', ({ request }) => {
     const userId = resolveUserId(request.headers.get('Authorization'))
+    const url = new URL(request.url)
+    const petId = Number(url.searchParams.get('petId'))
     const data = posts
       .filter(
         (post) =>
@@ -1157,7 +1184,7 @@ export const handlers = [
           !isPetBlocked(userId, post.authorPetId),
       )
       .sort((a, b) => b.likeCount - a.likeCount || b.createdAt.localeCompare(a.createdAt))
-      .map(toPostDetail)
+      .map((post) => toPostDetail(post, Number.isNaN(petId) ? undefined : petId))
     return HttpResponse.json({ code: 0, message: 'ok', data })
   }),
 

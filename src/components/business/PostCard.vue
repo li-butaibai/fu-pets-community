@@ -48,7 +48,14 @@ const avatarEmoji = computed(() => SPECIES_EMOJI[props.post.authorPet.species] ?
           ❤ {{ post.likeCount ?? 0 }}
         </span>
         <span data-test="comment" @click="emit('comment')">💬 {{ post.commentCount ?? 0 }}</span>
-        <span data-test="follow" class="post__follow" @click="emit('follow')">关注</span>
+        <span
+          data-test="follow"
+          class="post__follow"
+          :class="{ 'post__action--followed': post.followed }"
+          @click="emit('follow')"
+        >
+          {{ post.followed ? '已关注' : '关注' }}
+        </span>
       </div>
     </div>
   </article>
@@ -149,6 +156,10 @@ const avatarEmoji = computed(() => SPECIES_EMOJI[props.post.authorPet.species] ?
 
   &__follow {
     color: var(--el-color-primary);
+  }
+
+  &__action--followed {
+    color: var(--el-text-color-secondary);
   }
 }
 </style>

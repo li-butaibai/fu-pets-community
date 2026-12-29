@@ -24,6 +24,10 @@ vi.mock('@/api/social/post', () => ({
 
 vi.mock('@/api/social/pet', () => ({ petApi: { get: vi.fn(), listMine: vi.fn() } }))
 
+vi.mock('@/api/social/follow', () => ({
+  followApi: { follow: vi.fn(), unfollow: vi.fn() },
+}))
+
 vi.mock('@/api/social/moderation', () => ({
   moderationApi: { report: vi.fn() },
 }))
@@ -34,6 +38,7 @@ vi.mock('@/utils/feedback', () => ({
 
 import { postApi } from '@/api/social/post'
 import { petApi } from '@/api/social/pet'
+import { followApi } from '@/api/social/follow'
 import { moderationApi } from '@/api/social/moderation'
 import { useCurrentPetStore } from '@/stores/currentPet'
 import PostDetailView from '@/views/post/PostDetailView.vue'
@@ -99,6 +104,34 @@ describe('PostDetailView', () => {
 
     expect(postApi.like).toHaveBeenCalledWith(5, 1)
     expect(wrapper.get('[data-test="like"]').text()).toContain('33')
+  })
+
+  it('按后端 liked/followed 初始化卡片高亮与已关注', async () => {
+    vi.mocked(petApi.listMine).mockResolvedValue(minePets(false) as never)
+    vi.mocked(postApi.get).mockResolvedValue(detail({ liked: true, followed: true }))
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="like"]').classes()).toContain('post__action--liked')
+    expect(wrapper.get('[data-test="follow"]').text()).toBe('已关注')
+  })
+
+  it('关注作者调 followApi.follow 并显示已关注', async () => {
+    vi.mocked(petApi.listMine).mockResolvedValue(minePets(false) as never)
+    vi.mocked(followApi.follow).mockResolvedValue({
+      id: 1,
+      followerPetId: 1,
+      followingPetId: 2,
+      status: 'FOLLOWING',
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.get('[data-test="follow"]').trigger('click')
+    await flushPromises()
+
+    expect(followApi.follow).toHaveBeenCalledWith(2, 1)
+    expect(wrapper.get('[data-test="follow"]').text()).toBe('已关注')
   })
 
   it('评论调用 addComment({petId, content}) 并追加到列表', async () => {

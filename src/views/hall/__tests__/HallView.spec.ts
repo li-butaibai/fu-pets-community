@@ -24,12 +24,21 @@ vi.mock('@/api/social/hall', () => ({
 
 vi.mock('@/api/social/pet', () => ({ petApi: { get: vi.fn() } }))
 
+vi.mock('@/api/social/post', () => ({ postApi: { like: vi.fn() } }))
+
+vi.mock('@/api/social/follow', () => ({
+  followApi: { follow: vi.fn(), unfollow: vi.fn() },
+}))
+
 vi.mock('@/utils/feedback', () => ({
   feedback: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }))
 
 import { hallApi } from '@/api/social/hall'
 import { petApi } from '@/api/social/pet'
+import { postApi } from '@/api/social/post'
+import { followApi } from '@/api/social/follow'
+import { feedback } from '@/utils/feedback'
 import HallView from '@/views/hall/HallView.vue'
 
 const CURRENT: PetSummary = { id: 1, nickname: '旺财', species: 'DOG' }
@@ -154,7 +163,7 @@ describe('HallView', () => {
     await wrapper.get('[data-test="tab-SPECIES-DOG"]').trigger('click')
     await flushPromises()
 
-    expect(hallApi.feedByChannel).toHaveBeenCalledWith('DOG')
+    expect(hallApi.feedByChannel).toHaveBeenCalledWith('DOG', undefined)
     expect(wrapper.text()).toContain('今天天气超好')
     expect(wrapper.find('[data-test="subscribe-prompt"]').exists()).toBe(false)
   })
@@ -175,7 +184,7 @@ describe('HallView', () => {
     await flushPromises()
 
     expect(hallApi.subscribe).toHaveBeenCalledWith('CAT')
-    expect(hallApi.feedByChannel).toHaveBeenCalledWith('CAT')
+    expect(hallApi.feedByChannel).toHaveBeenCalledWith('CAT', undefined)
     expect(wrapper.text()).toContain('今天天气超好')
   })
 
@@ -199,5 +208,75 @@ describe('HallView', () => {
 
     expect(hallApi.unsubscribe).toHaveBeenCalledWith('CAT')
     expect(wrapper.text()).toContain('你还没有订阅猫猫频道')
+  })
+
+  it('有当前宠物时推荐/类型频道信息流携带 petId 回填 liked/followed', async () => {
+    vi.mocked(hallApi.feedRecommend).mockResolvedValue([postDetail()])
+    vi.mocked(hallApi.feedByChannel).mockResolvedValue([postDetail({ authorPetId: 1 })])
+    const wrapper = mountView(CURRENT)
+    await flushPromises()
+
+    expect(hallApi.feedRecommend).toHaveBeenCalledWith(1)
+
+    await wrapper.get('[data-test="tab-SPECIES-DOG"]').trigger('click')
+    await flushPromises()
+
+    expect(hallApi.feedByChannel).toHaveBeenCalledWith('DOG', 1)
+  })
+
+  it('卡片点赞调 postApi.like 并按返回更新计数', async () => {
+    vi.mocked(hallApi.feedRecommend).mockResolvedValue([postDetail()])
+    vi.mocked(postApi.like).mockResolvedValue({ liked: true, likeCount: 33 })
+    const wrapper = mountView(CURRENT)
+    await flushPromises()
+
+    await wrapper.get('[data-test="like"]').trigger('click')
+    await flushPromises()
+
+    expect(postApi.like).toHaveBeenCalledWith(5, 1)
+    expect(wrapper.get('[data-test="like"]').text()).toContain('33')
+  })
+
+  it('无当前宠物时点赞弹提示且不发请求', async () => {
+    vi.mocked(hallApi.feedRecommend).mockResolvedValue([postDetail()])
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.get('[data-test="like"]').trigger('click')
+    await flushPromises()
+
+    expect(feedback.warning).toHaveBeenCalledWith('请先在「我的」里选择当前宠物')
+    expect(postApi.like).not.toHaveBeenCalled()
+  })
+
+  it('卡片关注调 followApi.follow 并显示已关注', async () => {
+    vi.mocked(hallApi.feedRecommend).mockResolvedValue([postDetail({ followed: false })])
+    vi.mocked(followApi.follow).mockResolvedValue({
+      id: 1,
+      followerPetId: 1,
+      followingPetId: 2,
+      status: 'FOLLOWING',
+    })
+    const wrapper = mountView(CURRENT)
+    await flushPromises()
+
+    await wrapper.get('[data-test="follow"]').trigger('click')
+    await flushPromises()
+
+    expect(followApi.follow).toHaveBeenCalledWith(2, 1)
+    expect(wrapper.get('[data-test="follow"]').text()).toBe('已关注')
+  })
+
+  it('已关注卡片再点关注调 followApi.unfollow 并恢复「关注」', async () => {
+    vi.mocked(hallApi.feedRecommend).mockResolvedValue([postDetail({ followed: true })])
+    vi.mocked(followApi.unfollow).mockResolvedValue(undefined)
+    const wrapper = mountView(CURRENT)
+    await flushPromises()
+
+    await wrapper.get('[data-test="follow"]').trigger('click')
+    await flushPromises()
+
+    expect(followApi.unfollow).toHaveBeenCalledWith(2, 1)
+    expect(wrapper.get('[data-test="follow"]').text()).toBe('关注')
   })
 })
