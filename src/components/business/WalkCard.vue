@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
 import type { PetSummary, WalkVO } from '@/api/types/social'
+import { useCurrentPetStore } from '@/stores/currentPet'
 import { WALK_STATUS_LABEL, WALK_STATUS_TAG } from '@/constants/social'
 import { formatDate } from '@/utils/format'
 
@@ -11,6 +13,10 @@ const emit = defineEmits<{
   (e: 'checkin'): void
   (e: 'detail'): void
 }>()
+
+const { currentPet } = storeToRefs(useCurrentPetStore())
+
+const isInitiator = computed(() => currentPet.value?.id === props.walk.initiatorPetId)
 
 const statusLabel = computed(() => WALK_STATUS_LABEL[props.walk.status] ?? props.walk.status)
 const statusTag = computed(() => WALK_STATUS_TAG[props.walk.status] ?? 'info')
@@ -35,7 +41,7 @@ const timeText = computed(() =>
     </div>
     <div class="walk-card__row walk-card__actions">
       <el-button
-        v-if="walk.status === 'RECRUITING'"
+        v-if="walk.status === 'RECRUITING' && !isInitiator"
         data-test="signup"
         type="primary"
         size="small"
@@ -44,7 +50,7 @@ const timeText = computed(() =>
         想参加
       </el-button>
       <el-button
-        v-else-if="walk.status === 'SUCCESS'"
+        v-else-if="walk.status === 'SUCCESS' && isInitiator"
         data-test="checkin"
         type="primary"
         size="small"

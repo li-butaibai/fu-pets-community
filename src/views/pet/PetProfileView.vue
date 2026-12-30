@@ -89,15 +89,16 @@ async function load(): Promise<void> {
   }
 }
 
-/** 已关注 = 目标在当前宠物的 following 列表；无当前宠物/无查询端点时回落到未关注。 */
+/** 查询目标宠物与当前宠物的关注状态；REJECTED 与 NONE 均回落到「关注」入口（无「已拒绝」展示态）。 */
 async function refreshFollowStatus(): Promise<void> {
   if (!pet.value || !currentPet.value || pet.value.id === currentPet.value.id) {
     followStatus.value = 'NONE'
     return
   }
   try {
-    const list = await followApi.following(currentPet.value.id)
-    followStatus.value = list.some((item) => item.id === pet.value?.id) ? 'FOLLOWING' : 'NONE'
+    const result = await followApi.followStatus(pet.value.id, currentPet.value.id)
+    followStatus.value =
+      result.status === 'FOLLOWING' || result.status === 'PENDING' ? result.status : 'NONE'
   } catch {
     followStatus.value = 'NONE'
   }

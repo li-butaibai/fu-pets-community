@@ -16,6 +16,7 @@ vi.mock('@/api/social/post', () => ({
     get: vi.fn(),
     remove: vi.fn(),
     like: vi.fn(),
+    listComments: vi.fn(),
     addComment: vi.fn(),
     replyComment: vi.fn(),
     removeComment: vi.fn(),
@@ -73,6 +74,7 @@ function mountView() {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(postApi.get).mockResolvedValue(detail())
+  vi.mocked(postApi.listComments).mockResolvedValue([])
   vi.mocked(petApi.get).mockResolvedValue({
     id: 2,
     nickname: '糯米',
@@ -91,6 +93,36 @@ describe('PostDetailView', () => {
     expect(wrapper.text()).toContain('今天天气好，去公园跑了两圈～')
     expect(wrapper.text()).toContain('糯米')
     expect(wrapper.get('[data-test="like"]').text()).toContain('32')
+  })
+
+  it('进入详情页回显历史评论（顶层+回复）并按列表计算 commentCount', async () => {
+    vi.mocked(petApi.listMine).mockResolvedValue(minePets(false) as never)
+    vi.mocked(postApi.listComments).mockResolvedValue([
+      {
+        id: 201,
+        postId: 5,
+        authorPetId: 2,
+        content: '历史评论',
+        createdAt: '2026-12-28T10:00:00',
+      },
+      {
+        id: 202,
+        postId: 5,
+        authorPetId: 2,
+        parentId: 201,
+        content: '历史回复',
+        createdAt: '2026-12-28T10:01:00',
+      },
+    ])
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(postApi.listComments).toHaveBeenCalledWith(5)
+    expect(wrapper.get('[data-test="comment-201"]').text()).toContain('历史评论')
+    expect(wrapper.get('[data-test="comment-201"] [data-test="reply-202"]').text()).toContain(
+      '历史回复',
+    )
+    expect(wrapper.get('[data-test="comment"]').text()).toContain('2')
   })
 
   it('点赞调用 like(id, 当前宠物) 并按 LikeResult 更新', async () => {

@@ -76,6 +76,9 @@ describe('social api 模块骨架', () => {
     postApi.remove(7)
     expect(request).toHaveBeenLastCalledWith({ url: '/posts/7', method: 'delete' })
 
+    postApi.listComments(7)
+    expect(request).toHaveBeenLastCalledWith({ url: '/posts/7/comments', method: 'get' })
+
     postApi.like(7, 1)
     expect(request).toHaveBeenLastCalledWith({
       url: '/posts/7/like',
@@ -118,6 +121,13 @@ describe('social api 模块骨架', () => {
 
     followApi.following(5)
     expect(request).toHaveBeenLastCalledWith({ url: '/pets/5/following', method: 'get' })
+
+    followApi.followStatus(5, 1)
+    expect(request).toHaveBeenLastCalledWith({
+      url: '/pets/5/follow-status',
+      method: 'get',
+      params: { petId: 1 },
+    })
 
     followApi.followers(5)
     expect(request).toHaveBeenLastCalledWith({ url: '/pets/5/followers', method: 'get' })

@@ -21,6 +21,9 @@ export const postApi = {
   remove(id: number) {
     return request<void>({ url: `/posts/${id}`, method: 'delete' })
   },
+  listComments(id: number) {
+    return request<CommentVO[]>({ url: `/posts/${id}/comments`, method: 'get' })
+  },
   like(id: number, petId: number) {
     return request<LikeResult>({ url: `/posts/${id}/like`, method: 'post', data: { petId } })
   },

@@ -85,6 +85,28 @@ function toCommentDisplay(comment: CommentVO, author: PetSummary): PostCommentVO
   }
 }
 
+/** 拉取历史评论（顶层+回复同列）后逐个解析作者，按后端 created_at 升序回填。 */
+async function resolveComments(list: CommentVO[]): Promise<PostCommentVO[]> {
+  const result: PostCommentVO[] = []
+  for (const comment of list) {
+    try {
+      const author = await petApi.get(comment.authorPetId)
+      result.push(
+        toCommentDisplay(comment, {
+          id: author.id,
+          nickname: author.nickname,
+          species: author.species,
+          breed: author.breed,
+          avatarUrl: author.avatarUrl,
+        }),
+      )
+    } catch {
+      // 作者解析失败（10003）跳过该条，http 层已提示
+    }
+  }
+  return result
+}
+
 onMounted(() => {
   void load()
 })
@@ -92,9 +114,10 @@ onMounted(() => {
 async function load(): Promise<void> {
   loading.value = true
   try {
-    const [post, mine] = await Promise.all([
+    const [post, mine, commentList] = await Promise.all([
       postApi.get(postId.value, currentPet.value?.id),
       petApi.listMine(),
+      postApi.listComments(postId.value),
     ])
     detail.value = post
     likeCount.value = post.likeCount
@@ -109,6 +132,7 @@ async function load(): Promise<void> {
       breed: author.breed,
       avatarUrl: author.avatarUrl,
     }
+    comments.value = await resolveComments(commentList)
   } catch {
     // http 层已提示（10003 资源不存在）
   } finally {
