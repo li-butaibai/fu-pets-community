@@ -1,5 +1,5 @@
 import { request } from '@/utils/http'
-import type { FollowResult, PetSummary } from '@/api/types/social'
+import type { FollowResult, FollowStatusResult, PetSummary } from '@/api/types/social'
 
 export const followApi = {
   /** 关注目标宠物；follower（当前宠物）由请求体 `petId` 显式携带（后端不落库当前宠物）。 */
@@ -15,6 +15,14 @@ export const followApi = {
     return request<void>({
       url: `/pets/${targetPetId}/follow`,
       method: 'delete',
+      params: { petId: followerPetId },
+    })
+  },
+  /** 查询当前宠物对目标宠物的关注状态（NONE/PENDING/FOLLOWING/REJECTED）。 */
+  followStatus(targetPetId: number, followerPetId: number) {
+    return request<FollowStatusResult>({
+      url: `/pets/${targetPetId}/follow-status`,
+      method: 'get',
       params: { petId: followerPetId },
     })
   },

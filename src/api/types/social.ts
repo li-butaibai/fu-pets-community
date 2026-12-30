@@ -161,6 +161,11 @@ export interface FollowResult {
   updatedAt?: string
 }
 
+/** 后端 follow-status 查询返回（GET /api/pets/{id}/follow-status?petId=）。 */
+export interface FollowStatusResult {
+  status: 'NONE' | FollowStatus
+}
+
 /** 频道类型：推荐 / 关注为系统固定，SPECIES 为按种类派生的类型频道。 */
 export type ChannelType = 'RECOMMEND' | 'FOLLOW' | 'SPECIES'
 

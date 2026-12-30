@@ -141,7 +141,7 @@ describe('NotificationsView', () => {
     expect(routerPush).toHaveBeenCalledWith('/posts/5')
   })
 
-  it('点无目标路由的通知（WALK）只标记已读不跳转', async () => {
+  it('点 WALK 通知标记已读并跳转约遛详情', async () => {
     vi.mocked(notificationApi.list).mockResolvedValue([
       {
         id: 3,
@@ -160,6 +160,6 @@ describe('NotificationsView', () => {
     await flushPromises()
 
     expect(notificationApi.markRead).toHaveBeenCalledWith(3)
-    expect(routerPush).not.toHaveBeenCalled()
+    expect(routerPush).toHaveBeenCalledWith('/walk/5')
   })
 })

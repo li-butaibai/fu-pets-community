@@ -23,7 +23,7 @@ vi.mock('@/api/social/pet', () => ({
 }))
 
 vi.mock('@/api/social/follow', () => ({
-  followApi: { follow: vi.fn(), unfollow: vi.fn(), following: vi.fn() },
+  followApi: { follow: vi.fn(), unfollow: vi.fn(), following: vi.fn(), followStatus: vi.fn() },
 }))
 
 vi.mock('@/api/social/moderation', () => ({
@@ -73,7 +73,7 @@ describe('PetProfileView 关注按钮', () => {
   it('未关注点「关注」调 follow 并显示「已关注」', async () => {
     vi.mocked(petApi.get).mockResolvedValue(targetPet())
     vi.mocked(petApi.listMine).mockResolvedValue([])
-    vi.mocked(followApi.following).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'NONE' })
     vi.mocked(followApi.follow).mockResolvedValue(followResult('FOLLOWING'))
 
     const wrapper = mountView(true)
@@ -91,7 +91,7 @@ describe('PetProfileView 关注按钮', () => {
   it('已关注点「已关注」调 unfollow 并回到「关注」', async () => {
     vi.mocked(petApi.get).mockResolvedValue(targetPet())
     vi.mocked(petApi.listMine).mockResolvedValue([])
-    vi.mocked(followApi.following).mockResolvedValue([targetPet()])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'FOLLOWING' })
     vi.mocked(followApi.unfollow).mockResolvedValue(undefined)
 
     const wrapper = mountView(true)
@@ -109,7 +109,7 @@ describe('PetProfileView 关注按钮', () => {
   it('需审核目标点「关注」返回 PENDING → 显示「已申请」且禁用', async () => {
     vi.mocked(petApi.get).mockResolvedValue(targetPet())
     vi.mocked(petApi.listMine).mockResolvedValue([])
-    vi.mocked(followApi.following).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'NONE' })
     vi.mocked(followApi.follow).mockResolvedValue(followResult('PENDING'))
 
     const wrapper = mountView(true)
@@ -121,6 +121,30 @@ describe('PetProfileView 关注按钮', () => {
     const btn = wrapper.get('[data-test="follow"]')
     expect(btn.text()).toBe('已申请')
     expect(btn.attributes('disabled')).toBeDefined()
+  })
+
+  it('关注状态为 PENDING 时刷新后仍显示「已申请」', async () => {
+    vi.mocked(petApi.get).mockResolvedValue(targetPet())
+    vi.mocked(petApi.listMine).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'PENDING' })
+
+    const wrapper = mountView(true)
+    await flushPromises()
+
+    const btn = wrapper.get('[data-test="follow"]')
+    expect(btn.text()).toBe('已申请')
+    expect(btn.attributes('disabled')).toBeDefined()
+  })
+
+  it('关注状态为 REJECTED 时回落「关注」入口', async () => {
+    vi.mocked(petApi.get).mockResolvedValue(targetPet())
+    vi.mocked(petApi.listMine).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'REJECTED' })
+
+    const wrapper = mountView(true)
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="follow"]').text()).toBe('关注')
   })
 
   it('无当前宠物点「关注」→ 提示且不调 follow', async () => {
@@ -142,7 +166,7 @@ describe('PetProfileView 举报', () => {
   it('他人视角显示举报入口，选原因提交调用 report(PET)', async () => {
     vi.mocked(petApi.get).mockResolvedValue(targetPet())
     vi.mocked(petApi.listMine).mockResolvedValue([])
-    vi.mocked(followApi.following).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'NONE' })
     vi.mocked(moderationApi.report).mockResolvedValue(undefined)
 
     const wrapper = mountView(true)
@@ -167,7 +191,7 @@ describe('PetProfileView 举报', () => {
   it('主人视角不显示举报入口', async () => {
     vi.mocked(petApi.get).mockResolvedValue(targetPet())
     vi.mocked(petApi.listMine).mockResolvedValue([targetPet()])
-    vi.mocked(followApi.following).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'NONE' })
 
     const wrapper = mountView(true)
     await flushPromises()
@@ -180,7 +204,7 @@ describe('PetProfileView 年龄推导', () => {
   it('由生日推导年龄文本并展示在 meta', async () => {
     vi.mocked(petApi.get).mockResolvedValue({ ...targetPet(), birthday: '2023-06-15' })
     vi.mocked(petApi.listMine).mockResolvedValue([])
-    vi.mocked(followApi.following).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'NONE' })
 
     const wrapper = mountView(true)
     await flushPromises()
@@ -192,7 +216,7 @@ describe('PetProfileView 年龄推导', () => {
   it('无生日时不展示年龄', async () => {
     vi.mocked(petApi.get).mockResolvedValue(targetPet())
     vi.mocked(petApi.listMine).mockResolvedValue([])
-    vi.mocked(followApi.following).mockResolvedValue([])
+    vi.mocked(followApi.followStatus).mockResolvedValue({ status: 'NONE' })
 
     const wrapper = mountView(true)
     await flushPromises()

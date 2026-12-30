@@ -80,6 +80,7 @@ describe('WalkView', () => {
   })
 
   it('报名调用 signup(id, petId)', async () => {
+    vi.mocked(walkApi.list).mockResolvedValue([walk({ initiatorPetId: 2 })])
     vi.mocked(walkApi.signup).mockResolvedValue({ id: 1, petId: 1, status: 'SIGNED' })
     const wrapper = mountView(DOG)
     await flushPromises()
